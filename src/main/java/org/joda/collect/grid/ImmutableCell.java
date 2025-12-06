@@ -62,6 +62,7 @@ public final class ImmutableCell<V> extends AbstractCell<V> implements Serializa
         if (column < 0) {
             throw new IndexOutOfBoundsException("Column must not be negative: " + column + " < 0");
         }
+        //noinspection ConstantValue - validation
         if (value == null) {
             throw new IllegalArgumentException("Value must not be null");
         }
@@ -76,6 +77,7 @@ public final class ImmutableCell<V> extends AbstractCell<V> implements Serializa
      * @return the immutable cell, not null
      */
     public static <R> ImmutableCell<R> copyOf(Cell<? extends R> cell) {
+        //noinspection ConstantValue - validation
         if (cell == null) {
             throw new IllegalArgumentException("Cell must not be null");
         }

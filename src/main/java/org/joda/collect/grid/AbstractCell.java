@@ -18,6 +18,7 @@ package org.joda.collect.grid;
 import com.google.common.base.Objects;
 import java.util.Comparator;
 import org.joda.collect.grid.Grid.Cell;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Abstract implementation of the {@code Grid.Cell} data structure.
@@ -57,13 +58,13 @@ abstract class AbstractCell<V> implements Cell<V> {
     }
 
     @Override
-    public boolean equalValue(Object value) {
+    public boolean equalValue(@Nullable Object value) {
         return Objects.equal(value, getValue());
     }
 
     //-----------------------------------------------------------------------
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         return obj == this ||
                 (obj instanceof Cell<?> other &&
                         getRow() == other.getRow() && getColumn() == other.getColumn() &&

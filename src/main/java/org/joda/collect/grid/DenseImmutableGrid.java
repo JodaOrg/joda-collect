@@ -28,6 +28,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Immutable implementation of the {@code Grid} data structure based on an array.
@@ -58,7 +59,7 @@ final class DenseImmutableGrid<V> extends ImmutableGrid<V> implements Serializab
     /**
      * The values.
      */
-    private final V[] values;
+    private final @Nullable V[] values;
 
     //-----------------------------------------------------------------------
     /**
@@ -70,6 +71,10 @@ final class DenseImmutableGrid<V> extends ImmutableGrid<V> implements Serializab
      */
     @SuppressWarnings("unchecked")
     static <V> DenseImmutableGrid<V> create(Grid<? extends V> grid) {
+        //noinspection ConstantValue - validation
+        if (grid == null) {
+            throw new IllegalArgumentException("Grid must not be null");
+        }
         if (grid instanceof DenseGrid) {
             return new DenseImmutableGrid<>((DenseGrid<V>) grid);
         }
@@ -130,7 +135,7 @@ final class DenseImmutableGrid<V> extends ImmutableGrid<V> implements Serializab
     }
 
     @Override
-    public boolean containsValue(Object valueToFind) {
+    public boolean containsValue(@Nullable Object valueToFind) {
         if (valueToFind != null) {
             for (Object value : values) {
                 if (valueToFind.equals(value)) {
@@ -142,7 +147,7 @@ final class DenseImmutableGrid<V> extends ImmutableGrid<V> implements Serializab
     }
 
     @Override
-    public V get(int row, int column) {
+    public @Nullable V get(int row, int column) {
         if (exists(row, column)) {
             return values[row * columnCount + column];
         }
@@ -150,7 +155,7 @@ final class DenseImmutableGrid<V> extends ImmutableGrid<V> implements Serializab
     }
 
     @Override
-    public Cell<V> cell(int row, int column) {
+    public @Nullable Cell<V> cell(int row, int column) {
         V value = get(row, column);
         return (value != null ? ImmutableCell.of(row, column, value) : null);
     }
@@ -239,29 +244,29 @@ final class DenseImmutableGrid<V> extends ImmutableGrid<V> implements Serializab
 
     //-----------------------------------------------------------------------
     @Override
-    public List<V> row(int row) {
+    public List<@Nullable V> row(int row) {
         Preconditions.checkElementIndex(row, rowCount(), "Row index");
         int base = row * rowCount;
         return new Inner<>(this, base, columnCount, 1);
     }
 
     @Override
-    public List<List<V>> rows() {
+    public List<List<@Nullable V>> rows() {
         return new Outer<>(this, rowCount, columnCount, columnCount, 1);
     }
 
     @Override
-    public List<V> column(int column) {
+    public List<@Nullable V> column(int column) {
         Preconditions.checkElementIndex(column, columnCount(), "Column index");
         return new Inner<>(this, column, rowCount, columnCount);
     }
 
     @Override
-    public List<List<V>> columns() {
+    public List<List<@Nullable V>> columns() {
         return new Outer<>(this, columnCount, 1, rowCount, columnCount);
     }
 
-    static class Outer<V> extends AbstractList<List<V>> {
+    static class Outer<V> extends AbstractList<List<@Nullable V>> {
         private final DenseImmutableGrid<V> grid;
         private final int size;
         private final int gap;
@@ -282,14 +287,14 @@ final class DenseImmutableGrid<V> extends ImmutableGrid<V> implements Serializab
         }
 
         @Override
-        public List<V> get(int index) {
+        public List<@Nullable V> get(int index) {
             Preconditions.checkElementIndex(index, size);
             int base = index * gap;
             return new Inner<>(grid, base, innerSize, innerGap);
         }
     }
 
-    static class Inner<V> extends AbstractList<V> {
+    static class Inner<V> extends AbstractList<@Nullable V> {
         private final DenseImmutableGrid<V> grid;
         private final int size;
         private final int offset;
@@ -308,7 +313,7 @@ final class DenseImmutableGrid<V> extends ImmutableGrid<V> implements Serializab
         }
 
         @Override
-        public V get(int index) {
+        public @Nullable V get(int index) {
             Preconditions.checkElementIndex(index, size);
             int arrayIndex = index * gap + offset;
             return grid.values[arrayIndex];
@@ -321,13 +326,13 @@ final class DenseImmutableGrid<V> extends ImmutableGrid<V> implements Serializab
      *
      * @return the array, not null
      */
-    V[] valuesArray() {
+    @Nullable V[] valuesArray() {
         return values.clone();
     }
 
     //-----------------------------------------------------------------------
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         return obj == this ||
                 (obj instanceof DenseImmutableGrid<?> other && Arrays.equals(values, other.values)) ||
                 super.equals(obj);

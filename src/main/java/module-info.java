@@ -19,6 +19,9 @@
  */
 module org.joda.collect {
 
+    // only annotations are used, thus they are optional
+    requires static org.jspecify;
+
     // dependency on Guava - should be transitive as Guava types are in Joda-Collect API
     // but Guava is an automatic module, so 'requires transitive' is unwise
     // the 'transitive' will be added if Guava becomes a fully defined module

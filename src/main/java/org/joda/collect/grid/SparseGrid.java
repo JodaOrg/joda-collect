@@ -23,6 +23,7 @@ import java.util.Iterator;
 import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Mutable implementation of the {@code Grid} data structure based on hashing.
@@ -70,6 +71,7 @@ public final class SparseGrid<V> extends AbstractGrid<V> implements Serializable
      * @return the mutable grid, not null
      */
     public static <R> SparseGrid<R> create(Grid<? extends R> grid) {
+        //noinspection ConstantValue - validation
         if (grid == null) {
             throw new IllegalArgumentException("Grid must not be null");
         }
@@ -107,7 +109,7 @@ public final class SparseGrid<V> extends AbstractGrid<V> implements Serializable
     }
 
     @Override
-    public Cell<V> cell(int row, int column) {
+    public @Nullable Cell<V> cell(int row, int column) {
         if (exists(row, column)) {
             SortedSet<Cell<V>> tail = cells.tailSet(finder(row, column));
             if (!tail.isEmpty()) {
@@ -157,8 +159,9 @@ public final class SparseGrid<V> extends AbstractGrid<V> implements Serializable
 
     @Override
     public void putAll(Grid<? extends V> grid) {
+        //noinspection ConstantValue - validation
         if (grid == null) {
-            throw new IllegalArgumentException("Grid must nor be null");
+            throw new IllegalArgumentException("Grid must not be null");
         }
         for (Cell<? extends V> cell : grid.cells()) {
             cells.add(ImmutableCell.copyOf(cell));

@@ -85,6 +85,7 @@ public abstract class ImmutableGrid<V> extends AbstractGrid<V> {
      * @throws IndexOutOfBoundsException if either index is less than zero
      */
     public static <R> ImmutableGrid<R> copyOf(int rowCount, int columnCount, Cell<R> cell) {
+        //noinspection ConstantValue - validation
         if (cell == null) {
             throw new IllegalArgumentException("Cell must not be null");
         }
@@ -102,6 +103,7 @@ public abstract class ImmutableGrid<V> extends AbstractGrid<V> {
      * @throws IndexOutOfBoundsException if either index is less than zero
      */
     public static <R> ImmutableGrid<R> copyOf(int rowCount, int columnCount, Iterable<? extends Cell<R>> cells) {
+        //noinspection ConstantValue - validation
         if (cells == null) {
             throw new IllegalArgumentException("Cells must not be null");
         }
@@ -122,6 +124,7 @@ public abstract class ImmutableGrid<V> extends AbstractGrid<V> {
      * @throws IndexOutOfBoundsException if either index is less than zero
      */
     public static <R> ImmutableGrid<R> copyOfDeriveCounts(Iterable<? extends Cell<R>> cells) {
+        //noinspection ConstantValue - validation
         if (cells == null) {
             throw new IllegalArgumentException("Cells must not be null");
         }
@@ -150,6 +153,7 @@ public abstract class ImmutableGrid<V> extends AbstractGrid<V> {
      * @throws IndexOutOfBoundsException if either index is less than zero
      */
     public static <R> ImmutableGrid<R> copyOf(Grid<R> grid) {
+        //noinspection ConstantValue - validation
         if (grid == null) {
             throw new IllegalArgumentException("Grid must not be null");
         }

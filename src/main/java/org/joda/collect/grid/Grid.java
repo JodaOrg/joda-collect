@@ -18,6 +18,7 @@ package org.joda.collect.grid;
 import com.google.common.collect.ImmutableCollection;
 import java.util.List;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A data structure representing a grid keyed by {@code int} row and {@code int} column.
@@ -108,7 +109,7 @@ public interface Grid<V> {
      * @param valueToFind  the value to find, null returns false
      * @return true if the grid contains the value
      */
-    boolean containsValue(Object valueToFind);
+    boolean containsValue(@Nullable Object valueToFind);
 
     /**
      * Gets the value at the specified row-column.
@@ -119,7 +120,7 @@ public interface Grid<V> {
      * @param column  the column
      * @return the value at the row-column, null if not found
      */
-    V get(int row, int column);
+    @Nullable V get(int row, int column);
 
     /**
      * Gets the cell at the specified row-column.
@@ -130,7 +131,7 @@ public interface Grid<V> {
      * @param column  the column
      * @return the cell at the row-column, null if not found
      */
-    Cell<V> cell(int row, int column);
+    @Nullable Cell<V> cell(int row, int column);
 
     //-----------------------------------------------------------------------
     /**
@@ -142,7 +143,7 @@ public interface Grid<V> {
      * @return true if equal
      */
     @Override
-    boolean equals(Object obj);
+    boolean equals(@Nullable Object obj);
 
     /**
      * Gets a suitable hash code.
@@ -241,7 +242,7 @@ public interface Grid<V> {
      * @return the columns of the specified row, not null
      * @throws IndexOutOfBoundsException if the row is invalid
      */
-    List<V> row(int row);
+    List<@Nullable V> row(int row);
 
     /**
      * Gets the entire grid of values, by row then column.
@@ -255,7 +256,7 @@ public interface Grid<V> {
      *
      * @return the entire grid, by row then column, not null
      */
-    List<List<V>> rows();
+    List<List<@Nullable V>> rows();
 
     /**
      * Gets the rows of a single column.
@@ -270,7 +271,7 @@ public interface Grid<V> {
      * @return the rows of the specified column, not null
      * @throws IndexOutOfBoundsException if the column is invalid
      */
-    List<V> column(int column);
+    List<@Nullable V> column(int column);
 
     /**
      * Gets the entire grid of values, by column then row.
@@ -284,7 +285,7 @@ public interface Grid<V> {
      *
      * @return the entire grid, by row then column, not null
      */
-    List<List<V>> columns();
+    List<List<@Nullable V>> columns();
 
     //-----------------------------------------------------------------------
     /**
@@ -330,7 +331,7 @@ public interface Grid<V> {
          * @param value  the row to check, null returns false
          * @return true if equal
          */
-        boolean equalValue(Object value);
+        boolean equalValue(@Nullable Object value);
 
         /**
          * Checks if this cell equals another cell.
@@ -341,7 +342,7 @@ public interface Grid<V> {
          * @return true if equal
          */
         @Override
-        boolean equals(Object obj);
+        boolean equals(@Nullable Object obj);
 
         /**
          * Gets a suitable hash code.
