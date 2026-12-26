@@ -185,7 +185,7 @@ final class DenseImmutableGrid<V> extends ImmutableGrid<V> implements Serializab
         @Override
         public Iterator<Cell<V>> iterator() {
             return new Iterator<>() {
-                private final MutableCell<V> cell = new MutableCell<>();
+                private MutableCell<V> cell;
                 private int count;
                 private int current = -1;
 
@@ -198,16 +198,22 @@ final class DenseImmutableGrid<V> extends ImmutableGrid<V> implements Serializab
                     if (!hasNext()) {
                         throw new NoSuchElementException("No more elements");
                     }
-                    current++;
-                    for (; current < grid.values.length; current++) {
-                        if (grid.values[current] != null) {
-                            break;
+                    for (int index = current + 1; index < grid.values.length; index++) {
+                        V value = grid.values[index];
+                        if (value != null) {
+                            current = index;
+                            count++;
+                            MutableCell<V> result = cell;
+                            if (result == null) {
+                                result = new MutableCell<>(current / grid.columnCount, current % grid.columnCount, value);
+                                cell = result;
+                            } else {
+                                result.set(current / grid.columnCount, current % grid.columnCount, value);
+                            }
+                            return result;
                         }
                     }
-                    V value = grid.values[current];
-                    count++;
-                    cell.set(current / grid.columnCount, current % grid.columnCount, value);
-                    return cell;
+                    throw new NoSuchElementException("No more elements");
                 }
                 @Override
                 public void remove() {

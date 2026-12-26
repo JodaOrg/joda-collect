@@ -231,29 +231,35 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
         @Override
         public Iterator<Cell<V>> iterator() {
             return new Iterator<>() {
-                private final MutableCell<V> cell = new MutableCell<>();
-                private int count;
+                private MutableCell<V> cell;
                 private int current = -1;
 
                 @Override
                 public boolean hasNext() {
-                    return (count < grid.size);
+                    for (int index = current + 1; index < grid.values.length; index++) {
+                        if (grid.values[index] != null) {
+                            return true;
+                        }
+                    }
+                    return false;
                 }
                 @Override
                 public Cell<V> next() {
-                    if (!hasNext()) {
-                        throw new NoSuchElementException("No more elements");
-                    }
-                    current++;
-                    for (; current < grid.values.length; current++) {
-                        if (grid.values[current] != null) {
-                            break;
+                    for (int index = current + 1; index < grid.values.length; index++) {
+                        V value = grid.values[index];
+                        if (value != null) {
+                            current = index;
+                            MutableCell<V> result = cell;
+                            if (result == null) {
+                                result = new MutableCell<>(current / grid.columnCount, current % grid.columnCount, value);
+                                cell = result;
+                            } else {
+                                result.set(current / grid.columnCount, current % grid.columnCount, value);
+                            }
+                            return result;
                         }
                     }
-                    V value = grid.values[current];
-                    count++;
-                    cell.set(current / grid.columnCount, current % grid.columnCount, value);
-                    return cell;
+                    throw new NoSuchElementException("No more elements");
                 }
                 @Override
                 public void remove() {
@@ -265,7 +271,6 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
                     }
                     grid.values[current] = null;
                     grid.size--;
-                    count--;
                 }
             };
         }

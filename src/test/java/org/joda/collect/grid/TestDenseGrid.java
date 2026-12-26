@@ -16,7 +16,12 @@
 package org.joda.collect.grid;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.fail;
 
+import java.util.Iterator;
+import java.util.NoSuchElementException;
+import org.joda.collect.grid.Grid.Cell;
 import org.junit.Test;
 
 /**
@@ -87,6 +92,70 @@ public class TestDenseGrid extends AbstractTestMutableGrid {
         Grid<String> test = create3x3();
         assertEquals(3, test.rowCount());
         assertEquals(3, test.columnCount());
+    }
+
+    @Test
+    public void test_cells_iterator_exhausted_after_external_change() {
+        DenseGrid<String> test = DenseGrid.create(1, 3);
+        test.put(0, 1, "first");
+        test.put(0, 2, "second");
+        Iterator<Cell<String>> it = test.cells().iterator();
+        assertEquals("first", it.next().getValue());
+        test.remove(0, 2);
+        test.put(0, 0, "earlier");
+        try {
+            it.next();
+            fail("Expected NoSuchElementException");
+        } catch (NoSuchElementException ex) {
+            // expected
+        }
+        it.remove();
+        assertEquals(false, test.contains(0, 1));
+    }
+
+    @Test
+    public void test_cells_iterator_after_visited_cell_removed() {
+        DenseGrid<String> test = DenseGrid.create(1, 3);
+        test.put(0, 0, "first");
+        test.put(0, 1, "second");
+        test.put(0, 2, "third");
+        Iterator<Cell<String>> it = test.cells().iterator();
+        assertEquals("first", it.next().getValue());
+        assertEquals("second", it.next().getValue());
+        test.remove(0, 0);
+        assertEquals(true, it.hasNext());
+        assertEquals("third", it.next().getValue());
+        assertEquals(false, it.hasNext());
+    }
+
+    @Test
+    public void test_cells_iterator_sees_changes_after_hasNext() {
+        DenseGrid<String> test = DenseGrid.create(1, 3);
+        test.put(0, 0, "first");
+        test.put(0, 1, "removed");
+        Iterator<Cell<String>> it = test.cells().iterator();
+        assertEquals("first", it.next().getValue());
+        assertEquals(true, it.hasNext());
+        test.remove(0, 1);
+        assertEquals(false, it.hasNext());
+        test.put(0, 2, "added");
+        assertEquals(true, it.hasNext());
+        assertEquals("added", it.next().getValue());
+        assertEquals(false, it.hasNext());
+    }
+
+    @Test
+    public void test_cells_iterator_reuses_initialized_cell() {
+        DenseGrid<String> test = DenseGrid.create(1, 3);
+        test.put(0, 0, "first");
+        test.put(0, 2, "second");
+        Iterator<Cell<String>> it = test.cells().iterator();
+        Cell<String> cell = it.next();
+        assertEquals(0, cell.getColumn());
+        assertEquals("first", cell.getValue());
+        assertSame(cell, it.next());
+        assertEquals(2, cell.getColumn());
+        assertEquals("second", cell.getValue());
     }
 
     //-----------------------------------------------------------------------
