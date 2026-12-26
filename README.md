@@ -38,18 +38,6 @@ Joda-Collect depends on [Google-Guava](https://github.com/google/guava).
 
 Available in the [Maven Central repository](https://search.maven.org/search?q=g:org.joda%20AND%20a:joda-collect&core=gav)
 
-![Tidelift dependency check](https://tidelift.com/badges/github/JodaOrg/joda-collect)
-
-
-### For enterprise
-Available as part of the Tidelift Subscription.
-
-Joda and the maintainers of thousands of other packages are working with Tidelift to deliver one enterprise subscription that covers all of the open source you use.
-
-If you want the flexibility of open source and the confidence of commercial-grade software, this is for you.
-
-[Learn more](https://tidelift.com/subscription/pkg/maven-org-joda-joda-collect?utm_source=maven-org-joda-joda-collect&utm_medium=github)
-
 
 ### Support
 Please use [Stack Overflow](https://stackoverflow.com/search?q=joda-collect) for general usage questions.
@@ -58,8 +46,7 @@ should be used when you want to help advance the project.
 
 Any donations to support the project are accepted via [OpenCollective](https://opencollective.com/joda).
 
-To report a security vulnerability, please use the [Tidelift security contact](https://tidelift.com/security).
-Tidelift will coordinate the fix and disclosure.
+To report a security vulnerability, please email "security" at "joda.org".
 
 
 ### Release process
