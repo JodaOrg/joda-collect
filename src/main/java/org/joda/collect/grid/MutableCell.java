@@ -19,7 +19,7 @@ import java.io.Serial;
 import java.io.Serializable;
 
 /**
- * Immutable implementations of the {@code Grid.Cell} data structure.
+ * Mutable implementation of the {@code Grid.Cell} data structure.
  *
  * @param <V> the type of the value
  * @author Stephen Colebourne
@@ -46,7 +46,10 @@ final class MutableCell<V> extends AbstractCell<V> implements Serializable {
     /**
      * Creates an instance.
      */
-    MutableCell() {
+    MutableCell(int row, int column, V value) {
+        this.row = row;
+        this.column = column;
+        this.value = value;
     }
 
 

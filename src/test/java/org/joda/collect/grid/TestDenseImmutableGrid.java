@@ -17,7 +17,10 @@ package org.joda.collect.grid;
 
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
 
+import java.util.Iterator;
+import org.joda.collect.grid.Grid.Cell;
 import org.junit.Test;
 
 /**
@@ -56,6 +59,20 @@ public class TestDenseImmutableGrid extends AbstractTestImmutableGrid {
         assertEquals(2, test.columnCount());
         checkGrid(test, 0, 0, "Hello", 0, 1, "World");
         assertEquals("[2x2:(0,0)=Hello, (0,1)=World]", test.toString());
+    }
+
+    @Test
+    public void test_cells_iterator_reuses_initialized_cell() {
+        DenseGrid<String> base = DenseGrid.create(1, 3);
+        base.put(0, 0, "first");
+        base.put(0, 2, "second");
+        Iterator<Cell<String>> it = ImmutableGrid.copyOf(base).cells().iterator();
+        Cell<String> cell = it.next();
+        assertEquals(0, cell.getColumn());
+        assertEquals("first", cell.getValue());
+        assertSame(cell, it.next());
+        assertEquals(2, cell.getColumn());
+        assertEquals("second", cell.getValue());
     }
 
     //-----------------------------------------------------------------------
