@@ -112,7 +112,7 @@ public final class SparseGrid<V> extends AbstractGrid<V> implements Serializable
     private void readObject(ObjectInputStream input) throws IOException, ClassNotFoundException {
         input.defaultReadObject();
         validateStreamCounts(rowCount, columnCount);
-        if (cells == null || cells.getClass() != TreeMap.class || cells.comparator() != null || cells.size() < 0) {
+        if (cells == null || cells.getClass() != TreeMap.class || cells.comparator() != null) {
             throw new InvalidObjectException("Invalid sparse grid cells");
         }
         // in a cyclic graph the cells may not be fully read yet
@@ -120,6 +120,7 @@ public final class SparseGrid<V> extends AbstractGrid<V> implements Serializable
     }
 
     private void validateStreamCells() throws InvalidObjectException {
+        int count = 0;
         long previous = -1;
         for (Map.Entry<?, ?> entry : ((Map<?, ?>) cells).entrySet()) {
             if (!(entry.getKey() instanceof Long key) ||
@@ -131,6 +132,11 @@ public final class SparseGrid<V> extends AbstractGrid<V> implements Serializable
                 throw new InvalidObjectException("Invalid sparse grid cell");
             }
             previous = key;
+            count++;
+        }
+        // TreeMap does not validate the size it reads from the stream
+        if (count != cells.size()) {
+            throw new InvalidObjectException("Invalid sparse grid size");
         }
     }
 
