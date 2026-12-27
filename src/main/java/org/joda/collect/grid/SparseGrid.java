@@ -20,6 +20,7 @@ import java.io.Serial;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
@@ -199,11 +200,26 @@ public final class SparseGrid<V> extends AbstractGrid<V> implements Serializable
         @Override
         public boolean removeAll(Collection<?> collection) {
             java.util.Objects.requireNonNull(collection);
-            if (collection.isEmpty()) {
+            if (collection.isEmpty() || isEmpty()) {
+                return false;
+            }
+            // Snapshot cells because the source may be a live view or reuse its iterator's cell.
+            Set<Cell<?>> candidates = new HashSet<>();
+            for (Object element : collection) {
+                if (element instanceof Cell<?> cell) {
+                    int row = cell.getRow();
+                    int column = cell.getColumn();
+                    Object value = cell.getValue();
+                    if (exists(row, column) && value != null) {
+                        candidates.add(ImmutableCell.of(row, column, value));
+                    }
+                }
+            }
+            if (candidates.isEmpty()) {
                 return false;
             }
             boolean changed = false;
-            int remaining = collection.size();
+            int remaining = candidates.size();
             // probe to find which collection is the smallest
             Iterator<Cell<V>> probe = iterator();
             while (remaining > 0 && probe.hasNext()) {
@@ -211,18 +227,6 @@ public final class SparseGrid<V> extends AbstractGrid<V> implements Serializable
                 remaining--;
             }
             if (remaining == 0 && probe.hasNext()) {
-                // snapshot cells because the source may be a live view or reuse its iterator's cell
-                List<Cell<?>> candidates = new ArrayList<>();
-                for (Object element : collection) {
-                    if (element instanceof Cell<?> cell) {
-                        int row = cell.getRow();
-                        int column = cell.getColumn();
-                        Object value = cell.getValue();
-                        if (exists(row, column) && value != null) {
-                            candidates.add(ImmutableCell.of(row, column, value));
-                        }
-                    }
-                }
                 for (Cell<?> candidate : candidates) {
                     changed |= remove(candidate);
                 }
@@ -230,7 +234,7 @@ public final class SparseGrid<V> extends AbstractGrid<V> implements Serializable
             }
             Iterator<Cell<V>> it = iterator();
             while (it.hasNext()) {
-                if (collection.contains(it.next())) {
+                if (candidates.contains(it.next())) {
                     it.remove();
                     changed = true;
                 }

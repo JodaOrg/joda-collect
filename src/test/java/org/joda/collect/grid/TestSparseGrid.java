@@ -174,6 +174,7 @@ public class TestSparseGrid extends AbstractTestMutableGrid {
         assertEquals(Set.of(first), grid.cells());
         assertTrue(grid.cells().removeAll(grid.cells()));
         assertTrue(grid.isEmpty());
+        assertFalse(grid.cells().removeAll(List.of(first)));
         assertThrows(NullPointerException.class, () -> grid.cells().removeAll(null));
     }
 
@@ -263,6 +264,26 @@ public class TestSparseGrid extends AbstractTestMutableGrid {
     }
 
     @Test
+    public void test_cells_removeAll_coordinateComparatorUsesCellValue() {
+        SparseGrid<String> grid = SparseGrid.create(1, 2);
+        grid.put(0, 0, "A");
+        SortedSet<Cell<String>> removal = new TreeSet<>(AbstractCell.comparator());
+        removal.add(ImmutableCell.of(0, 0, "Z"));
+        assertFalse(grid.cells().removeAll(removal));
+        assertEquals("A", grid.get(0, 0));
+
+        grid.put(0, 1, "B");
+        assertFalse(grid.cells().removeAll(removal));
+        assertEquals("A", grid.get(0, 0));
+        assertEquals("B", grid.get(0, 1));
+
+        removal.add(ImmutableCell.of(0, 1, "B"));
+        assertTrue(grid.cells().removeAll(removal));
+        assertEquals("A", grid.get(0, 0));
+        assertFalse(grid.contains(0, 1));
+    }
+
+    @Test
     public void test_cells_removeAll_rangeWithSmallerLiveView() {
         SparseGrid<String> grid = SparseGrid.create(1, 8);
         for (int i = 0; i < 8; i++) {
@@ -290,6 +311,12 @@ public class TestSparseGrid extends AbstractTestMutableGrid {
         assertFalse(grid.contains(0, 0));
         assertFalse(grid.contains(0, 1));
         assertEquals("third", grid.get(0, 2));
+
+        grid.put(0, 0, "first");
+        grid.put(0, 1, "second");
+        grid.remove(0, 2);
+        assertTrue(grid.cells().removeAll(source.cells()));
+        assertTrue(grid.isEmpty());
     }
 
     @Test
