@@ -24,6 +24,7 @@ import java.io.Serializable;
 import java.util.AbstractList;
 import java.util.AbstractSet;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -67,7 +68,7 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
      *
      * @param <V> the type of the value
      * @param rowCount  the number of rows, zero or greater
-     * @param columnCount  the number of rows, zero or greater
+     * @param columnCount  the number of columns, zero or greater
      * @return the mutable grid, not null
      * @throws IllegalArgumentException if a count is negative or the grid is too large for dense storage
      */
@@ -232,13 +233,14 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
                 return false;
             }
             Cell<?> cell = (Cell<?>) obj;
-            return Objects.equal(cell.getValue(), grid.get(cell.getRow(), cell.getColumn()));
+            Object value = cell.getValue();
+            //noinspection ConstantValue - defensive
+            return value != null && value.equals(grid.get(cell.getRow(), cell.getColumn()));
         }
 
         @Override
         public Iterator<Cell<V>> iterator() {
             return new Iterator<>() {
-                private @Nullable MutableCell<V> cell;
                 private int current = -1;
 
                 @Override
@@ -256,14 +258,7 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
                         V value = grid.values[index];
                         if (value != null) {
                             current = index;
-                            MutableCell<V> result = cell;
-                            if (result == null) {
-                                result = new MutableCell<>(current / grid.columnCount, current % grid.columnCount, value);
-                                cell = result;
-                            } else {
-                                result.set(current / grid.columnCount, current % grid.columnCount, value);
-                            }
-                            return result;
+                            return ImmutableCell.of(index / grid.columnCount, index % grid.columnCount, value);
                         }
                     }
                     throw new NoSuchElementException("No more elements");
@@ -300,6 +295,21 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
             Cell<V> existing = grid.cell(cell.getRow(), cell.getColumn());
             return existing != null && existing.equals(cell) &&
                     grid.remove(cell.getRow(), cell.getColumn());
+        }
+
+        @Override
+        public boolean removeAll(Collection<?> collection) {
+            boolean changed = false;
+            for (Cell<?> candidate : grid.snapshotCells(collection)) {
+                changed |= remove(candidate);
+            }
+            return changed;
+        }
+
+        @Override
+        public boolean retainAll(Collection<?> collection) {
+            Set<Cell<?>> candidates = grid.snapshotCells(collection);
+            return removeIf(cell -> !candidates.contains(cell));
         }
 
         @Override
@@ -437,13 +447,14 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
         }
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * All source cells are validated before the grid is changed.
+     */
     @Override
     public void putAll(Grid<? extends V> grid) {
-        //noinspection ConstantValue - validation
-        if (grid == null) {
-            throw new IllegalArgumentException("Grid must not be null");
-        }
-        for (Cell<? extends V> cell : grid.cells()) {
+        for (Cell<V> cell : copyCells(grid)) {
             put(cell.getRow(), cell.getColumn(), cell.getValue());
         }
     }

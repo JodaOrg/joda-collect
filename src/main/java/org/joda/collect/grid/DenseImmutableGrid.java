@@ -67,7 +67,7 @@ final class DenseImmutableGrid<V> extends ImmutableGrid<V> implements Serializab
      *
      * @param <V> the type of the value
      * @param grid  the grid to copy, not null
-     * @return the mutable grid, not null
+     * @return the immutable grid, not null
      */
     @SuppressWarnings("unchecked")
     static <V> DenseImmutableGrid<V> create(Grid<? extends V> grid) {
@@ -194,7 +194,9 @@ final class DenseImmutableGrid<V> extends ImmutableGrid<V> implements Serializab
                 return false;
             }
             Cell<?> cell = (Cell<?>) obj;
-            return Objects.equal(cell.getValue(), grid.get(cell.getRow(), cell.getColumn()));
+            Object value = cell.getValue();
+            //noinspection ConstantValue - defensive
+            return value != null && value.equals(grid.get(cell.getRow(), cell.getColumn()));
         }
 
         @Override
@@ -205,7 +207,6 @@ final class DenseImmutableGrid<V> extends ImmutableGrid<V> implements Serializab
         @Override
         public Iterator<Cell<V>> iterator() {
             return new Iterator<>() {
-                private @Nullable MutableCell<V> cell;
                 private int count;
                 private int current = -1;
 
@@ -223,14 +224,7 @@ final class DenseImmutableGrid<V> extends ImmutableGrid<V> implements Serializab
                         if (value != null) {
                             current = index;
                             count++;
-                            MutableCell<V> result = cell;
-                            if (result == null) {
-                                result = new MutableCell<>(current / grid.columnCount, current % grid.columnCount, value);
-                                cell = result;
-                            } else {
-                                result.set(current / grid.columnCount, current % grid.columnCount, value);
-                            }
-                            return result;
+                            return ImmutableCell.of(index / grid.columnCount, index % grid.columnCount, value);
                         }
                     }
                     throw new NoSuchElementException("No more elements");

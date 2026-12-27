@@ -18,12 +18,10 @@ package org.joda.collect.grid;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import java.util.Arrays;
-import java.util.Iterator;
-import org.joda.collect.grid.Grid.Cell;
 import org.junit.Test;
 
 /**
@@ -86,20 +84,6 @@ public class TestDenseImmutableGrid extends AbstractTestImmutableGrid {
         assertThrows(IllegalArgumentException.class, () -> DenseImmutableGrid.create(source));
     }
 
-    @Test
-    public void test_cells_iterator_reuses_initialized_cell() {
-        DenseGrid<String> base = DenseGrid.create(1, 3);
-        base.put(0, 0, "first");
-        base.put(0, 2, "second");
-        Iterator<Cell<String>> it = ImmutableGrid.copyOf(base).cells().iterator();
-        Cell<String> cell = it.next();
-        assertEquals(0, cell.getColumn());
-        assertEquals("first", cell.getValue());
-        assertSame(cell, it.next());
-        assertEquals(2, cell.getColumn());
-        assertEquals("second", cell.getValue());
-    }
-
     //-----------------------------------------------------------------------
     @Test
     public void test_containsValue_Object() {
@@ -133,8 +117,18 @@ public class TestDenseImmutableGrid extends AbstractTestImmutableGrid {
 
     @Test
     public void test_equals_differentDimensions() {
-        ImmutableGrid<String> first = ImmutableGrid.copyOf(DenseGrid.create(2, 3));
-        ImmutableGrid<String> second = ImmutableGrid.copyOf(DenseGrid.create(3, 2));
+        DenseGrid<String> wide = DenseGrid.create(2, 3);
+        wide.put(0, 0, "a");
+        wide.put(0, 1, "b");
+        wide.put(0, 2, "c");
+        DenseGrid<String> tall = DenseGrid.create(3, 2);
+        tall.put(0, 0, "a");
+        tall.put(0, 1, "b");
+        tall.put(1, 0, "c");
+        ImmutableGrid<String> first = ImmutableGrid.copyOf(wide);
+        ImmutableGrid<String> second = ImmutableGrid.copyOf(tall);
+        assertTrue(first instanceof DenseImmutableGrid);
+        assertTrue(second instanceof DenseImmutableGrid);
         assertFalse(first.equals(second));
         assertFalse(second.equals(first));
     }

@@ -55,7 +55,7 @@ public abstract class ImmutableGrid<V> extends AbstractGrid<V> {
      *
      * @param <R> the type of the value
      * @param value  the value of the single cell, not null
-     * @return the empty immutable grid, not null
+     * @return the immutable grid, not null
      */
     public static <R> ImmutableGrid<R> of(R value) {
         return new SingletonGrid<>(1, 1, 0, 0, value);
@@ -70,7 +70,7 @@ public abstract class ImmutableGrid<V> extends AbstractGrid<V> {
      * @param row  the row of the single cell, zero or greater
      * @param column  the column of the single cell, zero or greater
      * @param value  the value of the single cell, not null
-     * @return the empty immutable grid, not null
+     * @return the immutable grid, not null
      */
     public static <R> ImmutableGrid<R> of(int rowCount, int columnCount, int row, int column, R value) {
         return new SingletonGrid<>(rowCount, columnCount, row, column, value);
@@ -120,7 +120,7 @@ public abstract class ImmutableGrid<V> extends AbstractGrid<V> {
     /**
      * Obtains an immutable grid by copying a set of cells, deriving the row and column count.
      * <p>
-     * The row and column counts are calculated as the maximum row and column specified.
+     * The row and column counts are calculated as one more than the maximum row and column specified.
      * Cells may be supplied in any order, but must have distinct coordinates.
      *
      * @param <R> the type of the value

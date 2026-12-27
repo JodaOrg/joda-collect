@@ -17,12 +17,18 @@ package org.joda.collect.grid;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Iterator;
+import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Set;
+import java.util.SortedSet;
+import java.util.TreeSet;
 
 import org.joda.collect.grid.Grid.Cell;
 import org.junit.Test;
@@ -657,5 +663,111 @@ public abstract class AbstractTestMutableGrid extends AbstractTestGrid {
     protected abstract Grid<String> create(int rowCount, int columnCount);
 
     protected abstract Grid<String> create(Grid<String> grid);
+
+    //-----------------------------------------------------------------------
+    @Test
+    public void test_putAll_validatesAllCellsBeforeChangingGrid() {
+        Grid<String> grid = create(2, 2);
+        grid.put(0, 0, "existing");
+        DenseGrid<String> badRow = DenseGrid.create(3, 3);
+        badRow.put(0, 0, "replacement");
+        badRow.put(1, 1, "new");
+        badRow.put(2, 0, "outside");
+        assertThrows(IndexOutOfBoundsException.class, () -> grid.putAll(badRow));
+        assertEquals(1, grid.size());
+        assertEquals("existing", grid.get(0, 0));
+        assertFalse(grid.contains(1, 1));
+
+        DenseGrid<String> badColumn = DenseGrid.create(3, 3);
+        badColumn.put(0, 0, "replacement");
+        badColumn.put(0, 2, "outside");
+        assertThrows(IndexOutOfBoundsException.class, () -> grid.putAll(badColumn));
+        assertEquals(1, grid.size());
+        assertEquals("existing", grid.get(0, 0));
+    }
+
+    @Test
+    public void test_cells_removeAll_coordinateComparatorUsesCellValue() {
+        Grid<String> grid = create(1, 2);
+        grid.put(0, 0, "A");
+        SortedSet<Cell<String>> removal = new TreeSet<>(AbstractCell.comparator());
+        removal.add(ImmutableCell.of(0, 0, "Z"));
+        assertFalse(grid.cells().removeAll(removal));
+        assertEquals("A", grid.get(0, 0));
+
+        grid.put(0, 1, "B");
+        assertFalse(grid.cells().removeAll(removal));
+        assertEquals("A", grid.get(0, 0));
+        assertEquals("B", grid.get(0, 1));
+
+        removal.add(ImmutableCell.of(0, 1, "B"));
+        assertTrue(grid.cells().removeAll(removal));
+        assertEquals("A", grid.get(0, 0));
+        assertFalse(grid.contains(0, 1));
+    }
+
+    @Test
+    public void test_cells_retainAll_usesCellValue() {
+        Grid<String> grid = create(1, 3);
+        grid.put(0, 0, "A");
+        grid.put(0, 1, "B");
+        SortedSet<Cell<String>> retained = new TreeSet<>(AbstractCell.comparator());
+        retained.add(ImmutableCell.of(0, 0, "wrong"));
+        retained.add(ImmutableCell.of(0, 1, "B"));
+        assertTrue(grid.cells().retainAll(retained));
+        assertFalse(grid.contains(0, 0));
+        assertEquals("B", grid.get(0, 1));
+        assertFalse(grid.cells().retainAll(retained));
+        assertThrows(NullPointerException.class, () -> grid.cells().retainAll(null));
+    }
+
+    @Test
+    public void test_cells_canBeCollected() {
+        Grid<String> grid = create(2, 2);
+        grid.put(0, 0, "first");
+        grid.put(0, 1, "second");
+        grid.put(1, 1, "third");
+        List<Cell<String>> expected = List.of(
+                ImmutableCell.of(0, 0, "first"), ImmutableCell.of(0, 1, "second"), ImmutableCell.of(1, 1, "third"));
+        assertEquals(expected, new ArrayList<>(grid.cells()));
+        assertEquals(expected, new ArrayList<>(ImmutableGrid.copyOf(grid).cells()));
+        assertEquals(Set.copyOf(expected), Set.copyOf(grid.cells()));
+    }
+
+    @Test
+    public void test_cells_replaceWhileIterating() {
+        Grid<String> grid = create(2, 2);
+        grid.put(0, 0, "a");
+        grid.put(0, 1, "b");
+        grid.put(1, 1, "c");
+        for (Cell<String> cell : grid.cells()) {
+            grid.put(cell.getRow(), cell.getColumn(), cell.getValue() + "1");
+        }
+        for (Cell<String> cell : grid.cells()) {
+            assertTrue(grid.cells().add(ImmutableCell.of(cell.getRow(), cell.getColumn(), cell.getValue() + "2")));
+        }
+        assertEquals(List.of("a12", "b12", "c12"), grid.values());
+    }
+
+    @Test
+    public void test_cells_contains_nullValuedCell() {
+        Grid<String> grid = create(2, 2);
+        grid.put(0, 0, "first");
+        assertFalse(grid.cells().contains(new MockCell(0, 0, null)));
+        assertFalse(grid.cells().contains(new MockCell(1, 1, null)));
+        assertFalse(grid.cells().contains(new MockCell(5, 5, null)));
+        assertFalse(ImmutableGrid.copyOf(DenseGrid.create(new String[][] {{"a", "b"}, {null, null}})).cells()
+                .contains(new MockCell(1, 1, null)));
+    }
+
+    @Test
+    public void test_cells_removeAll_ownCells() {
+        Grid<String> grid = create(2, 2);
+        grid.put(0, 0, "first");
+        grid.put(0, 1, "second");
+        assertFalse(grid.cells().retainAll(grid.cells()));
+        assertTrue(grid.cells().removeAll(grid.cells()));
+        assertTrue(grid.isEmpty());
+    }
 
 }
