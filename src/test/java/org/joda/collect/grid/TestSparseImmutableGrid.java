@@ -22,10 +22,13 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import java.io.InvalidObjectException;
+import java.io.Serializable;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.PriorityQueue;
 import java.util.Set;
 import org.joda.collect.grid.Grid.Cell;
 import org.junit.Test;
@@ -163,6 +166,35 @@ public class TestSparseImmutableGrid extends AbstractTestImmutableGrid {
         ImmutableGrid<?> copyGrid = (ImmutableGrid<?>) copy.iterator().next();
         assertEquals(List.of(ImmutableCell.of(0, 0, "first"), ImmutableCell.of(0, 1, "last")),
                 List.copyOf(copyGrid.cells()));
+    }
+
+    @Test
+    public void test_deserialize_legacyUnsortedCells_inPriorityQueue() throws Exception {
+        SparseImmutableGrid<Integer> grid1 = new SparseImmutableGrid<>(1, 2, List.of(
+                ImmutableCell.of(0, 0, 1), ImmutableCell.of(0, 1, 2)));
+        SparseImmutableGrid<Integer> grid2 = new SparseImmutableGrid<>(1, 2, List.of(
+                ImmutableCell.of(0, 0, 3), ImmutableCell.of(0, 1, 4)));
+        PriorityQueue<ImmutableGrid<Integer>> queue = new PriorityQueue<>(new FirstValueComparator());
+        queue.add(grid1);
+        queue.add(grid2);
+        for (SparseImmutableGrid<Integer> grid : List.of(grid1, grid2)) {
+            Cell<?>[] cells = grid.cells().toArray(new Cell<?>[0]);
+            setField(grid, "keys", new long[] {1, 0});
+            setField(grid, "cells", new Cell<?>[] {cells[1], cells[0]});
+        }
+
+        // the comparator calls get() before the whole graph has been read
+        PriorityQueue<?> copy = (PriorityQueue<?>) serializeDeserialize(queue);
+        assertEquals(2, copy.size());
+        ImmutableGrid<?> first = (ImmutableGrid<?>) copy.peek();
+        assertEquals(1, first.get(0, 0));
+    }
+
+    private static final class FirstValueComparator implements Comparator<ImmutableGrid<Integer>>, Serializable {
+        @Override
+        public int compare(ImmutableGrid<Integer> a, ImmutableGrid<Integer> b) {
+            return Integer.compare(a.get(0, 0), b.get(0, 0));
+        }
     }
 
     @Test

@@ -127,6 +127,21 @@ final class SparseImmutableGrid<V> extends ImmutableGrid<V> implements Serializa
                 throw new InvalidObjectException("Invalid sparse grid cell");
             }
         }
+        // legacy streams may be unsorted, and lookups need sorted keys even before validation runs
+        // only the keys are read here, as cell state may not be restored yet in a cyclic graph
+        Integer[] order = new Integer[keys.length];
+        for (int i = 0; i < order.length; i++) {
+            order[i] = i;
+        }
+        Arrays.sort(order, (a, b) -> Long.compare(keys[a], keys[b]));
+        long[] sortedKeys = new long[keys.length];
+        Cell<V>[] sortedCells = Arrays.copyOf(cells, cells.length);
+        for (int i = 0; i < order.length; i++) {
+            sortedKeys[i] = keys[order[i]];
+            sortedCells[i] = cells[order[i]];
+        }
+        System.arraycopy(sortedKeys, 0, keys, 0, keys.length);
+        System.arraycopy(sortedCells, 0, cells, 0, cells.length);
         // in a cyclic graph the cell state may not be fully read yet
         input.registerValidation(this::validateStreamCells, 0);
     }
