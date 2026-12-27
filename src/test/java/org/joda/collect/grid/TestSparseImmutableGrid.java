@@ -105,6 +105,14 @@ public class TestSparseImmutableGrid extends AbstractTestImmutableGrid {
         Field cellsField = SparseImmutableGrid.class.getDeclaredField("cells");
         cellsField.setAccessible(true);
         Cell<?>[] cells = (Cell<?>[]) cellsField.get(grid);
+        Field keysField = SparseImmutableGrid.class.getDeclaredField("keys");
+        keysField.setAccessible(true);
+        long[] keys = (long[]) keysField.get(grid);
+        long lastKey = keys[1];
+        keys[1] = keys[0];
+        byte[] mismatchedKey = serialize(grid);
+        assertThrows(InvalidObjectException.class, () -> deserialize(mismatchedKey));
+        keys[1] = lastKey;
         cells[1] = ImmutableCell.of(0, 0, "duplicate");
         byte[] duplicate = serialize(grid);
         assertThrows(InvalidObjectException.class, () -> deserialize(duplicate));
