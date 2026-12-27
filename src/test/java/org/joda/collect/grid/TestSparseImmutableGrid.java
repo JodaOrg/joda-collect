@@ -122,6 +122,9 @@ public class TestSparseImmutableGrid extends AbstractTestImmutableGrid {
         cells[1] = new ImmutableCell<>(1, 2, null);
         byte[] nullValue = serialize(grid);
         assertThrows(InvalidObjectException.class, () -> deserialize(nullValue));
+        cells[1] = new MutableCell<>(1, 2, "mutable");
+        byte[] mutable = serialize(grid);
+        assertThrows(InvalidObjectException.class, () -> deserialize(mutable));
     }
 
     @Test

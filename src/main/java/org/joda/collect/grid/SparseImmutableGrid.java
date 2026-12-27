@@ -129,7 +129,8 @@ final class SparseImmutableGrid<V> extends ImmutableGrid<V> implements Serializa
         for (int i = 0; i < cells.length; i++) {
             Cell<V> cell = cells[i];
             //noinspection ConstantValue - validation
-            if (cell == null || !exists(cell.getRow(), cell.getColumn()) || cell.getValue() == null) {
+            if (!(cell instanceof ImmutableCell<V>) || !exists(cell.getRow(), cell.getColumn()) ||
+                    cell.getValue() == null) {
                 throw new InvalidObjectException("Invalid sparse grid cell");
             }
             // the order may be unsorted in older streams, but each key must match its cell
