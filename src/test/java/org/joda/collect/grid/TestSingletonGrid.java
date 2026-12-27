@@ -21,6 +21,7 @@ import static org.junit.Assert.assertThrows;
 
 import java.io.InvalidObjectException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import org.junit.Test;
 
@@ -166,8 +167,11 @@ public class TestSingletonGrid extends AbstractTestGrid {
         setField(grid, "rowCount", 1);
         assertThrows(InvalidObjectException.class, () -> serializeDeserialize(grid));
         setField(grid, "rowCount", 2);
+        // a HashSet hashes the grid before deferred validation runs
+        HashSet<Object> set = new HashSet<>(List.of(grid));
         setField(grid, "cell", null);
         assertThrows(InvalidObjectException.class, () -> serializeDeserialize(grid));
+        assertThrows(InvalidObjectException.class, () -> serializeDeserialize(set));
     }
 
     @Test

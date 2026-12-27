@@ -112,10 +112,11 @@ public class TestSparseImmutableGrid extends AbstractTestImmutableGrid {
         keys[1] = keys[0];
         byte[] mismatchedKey = serialize(grid);
         assertThrows(InvalidObjectException.class, () -> deserialize(mismatchedKey));
-        keys[1] = lastKey;
+        keys[1] = keys[0];
         cells[1] = ImmutableCell.of(0, 0, "duplicate");
         byte[] duplicate = serialize(grid);
         assertThrows(InvalidObjectException.class, () -> deserialize(duplicate));
+        keys[1] = lastKey;
         cells[1] = new ImmutableCell<>(-1, 0, "invalid");
         byte[] invalid = serialize(grid);
         assertThrows(InvalidObjectException.class, () -> deserialize(invalid));
@@ -125,6 +126,14 @@ public class TestSparseImmutableGrid extends AbstractTestImmutableGrid {
         cells[1] = new MutableCell<>(1, 2, "mutable");
         byte[] mutable = serialize(grid);
         assertThrows(InvalidObjectException.class, () -> deserialize(mutable));
+        // a HashSet hashes the grid before deferred validation runs
+        cells[1] = ImmutableCell.of(1, 2, "last");
+        HashSet<Object> set = new HashSet<>(List.of(grid));
+        cells[1] = null;
+        byte[] nullCell = serialize(grid);
+        assertThrows(InvalidObjectException.class, () -> deserialize(nullCell));
+        byte[] nullCellInSet = serialize(set);
+        assertThrows(InvalidObjectException.class, () -> deserialize(nullCellInSet));
     }
 
     @Test

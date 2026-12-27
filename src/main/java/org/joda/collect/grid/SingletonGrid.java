@@ -73,13 +73,16 @@ final class SingletonGrid<V> extends ImmutableGrid<V> implements Serializable {
     private void readObject(ObjectInputStream input) throws IOException, ClassNotFoundException {
         input.defaultReadObject();
         validateStreamCounts(rowCount, columnCount);
-        // in a cyclic graph the cell may not be fully read yet
+        //noinspection ConstantValue - validation
+        if (cell == null) {
+            throw new InvalidObjectException("Invalid singleton grid cell");
+        }
+        // in a cyclic graph the cell state may not be fully read yet
         input.registerValidation(this::validateStreamCell, 0);
     }
 
     private void validateStreamCell() throws InvalidObjectException {
-        //noinspection ConstantValue - validation
-        if (cell == null || !exists(cell.getRow(), cell.getColumn()) || cell.getValue() == null) {
+        if (!exists(cell.getRow(), cell.getColumn()) || cell.getValue() == null) {
             throw new InvalidObjectException("Invalid singleton grid cell");
         }
     }

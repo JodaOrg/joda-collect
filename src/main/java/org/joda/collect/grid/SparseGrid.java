@@ -115,20 +115,12 @@ public final class SparseGrid<V> extends AbstractGrid<V> implements Serializable
         if (cells == null || cells.getClass() != TreeMap.class || cells.comparator() != null) {
             throw new InvalidObjectException("Invalid sparse grid cells");
         }
-        // in a cyclic graph the cells may not be fully read yet
-        input.registerValidation(this::validateStreamCells, 0);
-    }
-
-    private void validateStreamCells() throws InvalidObjectException {
+        // reference checks need no cell state, so reject before anything can use the grid
         int count = 0;
-        long previous = -1;
+        Long previous = null;
         for (Map.Entry<?, ?> entry : ((Map<?, ?>) cells).entrySet()) {
-            if (!(entry.getKey() instanceof Long key) ||
-                    !(entry.getValue() instanceof ImmutableCell<?> cell) ||
-                    !exists(cell.getRow(), cell.getColumn()) ||
-                    cell.getValue() == null ||
-                    key != key(cell) ||
-                    key <= previous) {
+            if (!(entry.getKey() instanceof Long key) || !(entry.getValue() instanceof ImmutableCell<?>) ||
+                    (previous != null && key <= previous)) {
                 throw new InvalidObjectException("Invalid sparse grid cell");
             }
             previous = key;
@@ -137,6 +129,18 @@ public final class SparseGrid<V> extends AbstractGrid<V> implements Serializable
         // TreeMap does not validate the size it reads from the stream
         if (count != cells.size()) {
             throw new InvalidObjectException("Invalid sparse grid size");
+        }
+        // in a cyclic graph the cell state may not be fully read yet
+        input.registerValidation(this::validateStreamCells, 0);
+    }
+
+    private void validateStreamCells() throws InvalidObjectException {
+        for (Map.Entry<Long, Cell<V>> entry : cells.entrySet()) {
+            Cell<V> cell = entry.getValue();
+            if (!exists(cell.getRow(), cell.getColumn()) || cell.getValue() == null ||
+                    entry.getKey() != key(cell)) {
+                throw new InvalidObjectException("Invalid sparse grid cell");
+            }
         }
     }
 

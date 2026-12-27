@@ -121,16 +121,20 @@ final class SparseImmutableGrid<V> extends ImmutableGrid<V> implements Serializa
                 cells.getClass() != Cell[].class || keys.length != cells.length) {
             throw new InvalidObjectException("Invalid sparse grid dimensions or arrays");
         }
-        // in a cyclic graph the cells may not be fully read yet
+        // reference checks need no cell state, so reject before anything can use the grid
+        for (Cell<V> cell : cells) {
+            if (!(cell instanceof ImmutableCell<V>)) {
+                throw new InvalidObjectException("Invalid sparse grid cell");
+            }
+        }
+        // in a cyclic graph the cell state may not be fully read yet
         input.registerValidation(this::validateStreamCells, 0);
     }
 
     private void validateStreamCells() throws InvalidObjectException {
         for (int i = 0; i < cells.length; i++) {
             Cell<V> cell = cells[i];
-            //noinspection ConstantValue - validation
-            if (!(cell instanceof ImmutableCell<V>) || !exists(cell.getRow(), cell.getColumn()) ||
-                    cell.getValue() == null) {
+            if (!exists(cell.getRow(), cell.getColumn()) || cell.getValue() == null) {
                 throw new InvalidObjectException("Invalid sparse grid cell");
             }
             // the order may be unsorted in older streams, but each key must match its cell
