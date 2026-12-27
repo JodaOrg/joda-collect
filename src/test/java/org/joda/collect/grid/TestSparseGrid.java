@@ -22,6 +22,7 @@ import static org.junit.Assert.assertTrue;
 
 import com.google.common.collect.ForwardingCollection;
 import com.google.common.collect.ForwardingSortedMap;
+import java.util.AbstractCollection;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -214,13 +215,12 @@ public class TestSparseGrid extends AbstractTestMutableGrid {
     @Test
     public void test_cells_retainAll_liveViewsAndReusedCells() {
         SparseGrid<String> grid = SparseGrid.create(1, 4);
-        DenseGrid<String> source = DenseGrid.create(1, 4);
         for (int i = 0; i < 4; i++) {
             grid.put(0, i, "value" + i);
         }
-        source.put(0, 1, "value1");
-        source.put(0, 2, "value2");
-        assertTrue(grid.cells().retainAll(source.cells()));
+        Collection<Cell<String>> source = reusingCells(List.of(
+                ImmutableCell.of(0, 1, "value1"), ImmutableCell.of(0, 2, "value2")));
+        assertTrue(grid.cells().retainAll(source));
         assertFalse(grid.contains(0, 0));
         assertEquals("value1", grid.get(0, 1));
         assertEquals("value2", grid.get(0, 2));
@@ -349,14 +349,13 @@ public class TestSparseGrid extends AbstractTestMutableGrid {
 
     @Test
     public void test_cells_removeAll_reusedIteratorCell() {
-        DenseGrid<String> source = DenseGrid.create(1, 3);
-        source.put(0, 0, "first");
-        source.put(0, 1, "second");
+        Collection<Cell<String>> source = reusingCells(List.of(
+                ImmutableCell.of(0, 0, "first"), ImmutableCell.of(0, 1, "second")));
         SparseGrid<String> grid = SparseGrid.create(1, 3);
         grid.put(0, 0, "first");
         grid.put(0, 1, "second");
         grid.put(0, 2, "third");
-        assertTrue(grid.cells().removeAll(source.cells()));
+        assertTrue(grid.cells().removeAll(source));
         assertFalse(grid.contains(0, 0));
         assertFalse(grid.contains(0, 1));
         assertEquals("third", grid.get(0, 2));
@@ -364,8 +363,34 @@ public class TestSparseGrid extends AbstractTestMutableGrid {
         grid.put(0, 0, "first");
         grid.put(0, 1, "second");
         grid.remove(0, 2);
-        assertTrue(grid.cells().removeAll(source.cells()));
+        assertTrue(grid.cells().removeAll(source));
         assertTrue(grid.isEmpty());
+    }
+
+    private static Collection<Cell<String>> reusingCells(List<Cell<String>> cells) {
+        return new AbstractCollection<>() {
+            @Override
+            public int size() {
+                return cells.size();
+            }
+            @Override
+            public Iterator<Cell<String>> iterator() {
+                Iterator<Cell<String>> iterator = cells.iterator();
+                MutableCell<String> reused = new MutableCell<>(0, 0, "");
+                return new Iterator<>() {
+                    @Override
+                    public boolean hasNext() {
+                        return iterator.hasNext();
+                    }
+                    @Override
+                    public Cell<String> next() {
+                        Cell<String> cell = iterator.next();
+                        reused.set(cell.getRow(), cell.getColumn(), cell.getValue());
+                        return reused;
+                    }
+                };
+            }
+        };
     }
 
     @Test
