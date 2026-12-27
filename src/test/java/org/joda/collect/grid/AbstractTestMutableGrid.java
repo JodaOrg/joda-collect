@@ -770,4 +770,18 @@ public abstract class AbstractTestMutableGrid extends AbstractTestGrid {
         assertTrue(grid.isEmpty());
     }
 
+    @Test
+    public void test_serialization() throws Exception {
+        Grid<String> grid = create(2, 3);
+        grid.put(1, 2, "last");
+        grid.put(0, 0, "first");
+        @SuppressWarnings("unchecked")
+        Grid<String> copy = (Grid<String>) serializeDeserialize(grid);
+        assertEquals(grid.getClass(), copy.getClass());
+        assertEquals(grid, copy);
+        copy.put(0, 1, "added");
+        assertEquals(List.of("first", "added", "last"), copy.values());
+        assertEquals(2, grid.size());
+    }
+
 }

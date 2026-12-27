@@ -17,7 +17,9 @@ package org.joda.collect.grid;
 
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
 
+import java.io.InvalidObjectException;
 import org.junit.Test;
 
 /**
@@ -103,6 +105,15 @@ public class TestEmptyGrid extends AbstractTestGrid {
     public void test_immutable_remove() {
         ImmutableGrid<String> test = ImmutableGrid.of();
         test.remove(0, 0);
+    }
+
+    //-----------------------------------------------------------------------
+    @Test
+    public void test_deserialize_validates() throws Exception {
+        ImmutableGrid<String> grid = ImmutableGrid.of(2, 2);
+        assertEquals(grid, serializeDeserialize(grid));
+        setField(grid, "columnCount", -1);
+        assertThrows(InvalidObjectException.class, () -> serializeDeserialize(grid));
     }
 
 }

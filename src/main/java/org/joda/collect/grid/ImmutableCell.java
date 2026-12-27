@@ -15,6 +15,9 @@
  */
 package org.joda.collect.grid;
 
+import java.io.IOException;
+import java.io.InvalidObjectException;
+import java.io.ObjectInputStream;
 import java.io.Serial;
 import java.io.Serializable;
 import org.joda.collect.grid.Grid.Cell;
@@ -97,6 +100,15 @@ public final class ImmutableCell<V> extends AbstractCell<V> implements Serializa
         this.row = row;
         this.column = column;
         this.value = value;
+    }
+
+    @Serial
+    private void readObject(ObjectInputStream input) throws IOException, ClassNotFoundException {
+        input.defaultReadObject();
+        //noinspection ConstantValue - validation
+        if (row < 0 || column < 0 || value == null) {
+            throw new InvalidObjectException("Invalid cell");
+        }
     }
 
     //-----------------------------------------------------------------------

@@ -16,8 +16,15 @@
 package org.joda.collect.grid;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.fail;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
+import java.lang.reflect.Field;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
 
@@ -304,6 +311,39 @@ public abstract class AbstractTestGrid {
         } catch (NoSuchElementException ex) {
             // expected
         }
+    }
+
+    //-----------------------------------------------------------------------
+    static byte[] serialize(Object object) throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ObjectOutputStream output = new ObjectOutputStream(bytes)) {
+            output.writeObject(object);
+        }
+        return bytes.toByteArray();
+    }
+
+    static Object deserialize(byte[] bytes) throws IOException, ClassNotFoundException {
+        try (ObjectInputStream input = new ObjectInputStream(new ByteArrayInputStream(bytes))) {
+            return input.readObject();
+        }
+    }
+
+    static Object serializeDeserialize(Object object) throws IOException, ClassNotFoundException {
+        return deserialize(serialize(object));
+    }
+
+    static void assertArrayNotShared(Grid<?> grid, String fieldName) throws Exception {
+        Field field = grid.getClass().getDeclaredField(fieldName);
+        field.setAccessible(true);
+        Object[] copy = (Object[]) serializeDeserialize(new Object[] {grid, field.get(grid)});
+        assertEquals(grid, copy[0]);
+        assertNotSame(field.get(copy[0]), copy[1]);
+    }
+
+    static void setField(Object object, String fieldName, Object value) throws ReflectiveOperationException {
+        Field field = object.getClass().getDeclaredField(fieldName);
+        field.setAccessible(true);
+        field.set(object, value);
     }
 
 }

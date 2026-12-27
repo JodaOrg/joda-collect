@@ -17,6 +17,10 @@ package org.joda.collect.grid;
 
 import com.google.common.collect.ImmutableCollection;
 import com.google.common.collect.ImmutableSet;
+import java.io.IOException;
+import java.io.InvalidObjectException;
+import java.io.ObjectInputStream;
+import java.io.ObjectStreamField;
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -35,6 +39,14 @@ final class SparseImmutableGrid<V> extends ImmutableGrid<V> implements Serializa
     /** Serialization version. */
     @Serial
     private static final long serialVersionUID = 1L;
+    /** Serialized fields, where unshared prevents the stream retaining a reference to the mutable content. */
+    @Serial
+    private static final ObjectStreamField[] serialPersistentFields = {
+            new ObjectStreamField("rowCount", int.class),
+            new ObjectStreamField("columnCount", int.class),
+            new ObjectStreamField("keys", long[].class, true),
+            new ObjectStreamField("cells", Cell[].class, true)
+    };
 
     /**
      * The row count.
@@ -99,6 +111,63 @@ final class SparseImmutableGrid<V> extends ImmutableGrid<V> implements Serializa
             this.keys[i] = key;
             this.cells[i] = cell;
             i++;
+        }
+    }
+
+    @Serial
+    private void readObject(ObjectInputStream input) throws IOException, ClassNotFoundException {
+        input.defaultReadObject();
+        if (rowCount < 0 || columnCount < 0 || keys == null || cells == null ||
+                cells.getClass() != Cell[].class || keys.length != cells.length) {
+            throw new InvalidObjectException("Invalid sparse grid dimensions or arrays");
+        }
+        // reference checks need no cell state, so reject before anything can use the grid
+        for (Cell<V> cell : cells) {
+            if (!(cell instanceof ImmutableCell<V>)) {
+                throw new InvalidObjectException("Invalid sparse grid cell");
+            }
+        }
+        // legacy streams may be unsorted, and lookups need sorted keys even before validation runs
+        // only the keys are read here, as cell state may not be restored yet in a cyclic graph
+        Integer[] order = new Integer[keys.length];
+        for (int i = 0; i < order.length; i++) {
+            order[i] = i;
+        }
+        Arrays.sort(order, (a, b) -> Long.compare(keys[a], keys[b]));
+        long[] sortedKeys = new long[keys.length];
+        Cell<V>[] sortedCells = Arrays.copyOf(cells, cells.length);
+        for (int i = 0; i < order.length; i++) {
+            sortedKeys[i] = keys[order[i]];
+            sortedCells[i] = cells[order[i]];
+        }
+        System.arraycopy(sortedKeys, 0, keys, 0, keys.length);
+        System.arraycopy(sortedCells, 0, cells, 0, cells.length);
+        // in a cyclic graph the cell state may not be fully read yet
+        input.registerValidation(this::validateStreamCells, 0);
+    }
+
+    private void validateStreamCells() throws InvalidObjectException {
+        for (int i = 0; i < cells.length; i++) {
+            Cell<V> cell = cells[i];
+            if (!exists(cell.getRow(), cell.getColumn()) || cell.getValue() == null) {
+                throw new InvalidObjectException("Invalid sparse grid cell");
+            }
+            // the order may be unsorted in older streams, but each key must match its cell
+            if (keys[i] != key(cell.getRow(), cell.getColumn())) {
+                throw new InvalidObjectException("Invalid sparse grid key");
+            }
+        }
+        try {
+            SparseImmutableGrid<V> sorted = new SparseImmutableGrid<>(rowCount, columnCount, Arrays.asList(cells));
+            System.arraycopy(sorted.keys, 0, keys, 0, keys.length);
+            System.arraycopy(sorted.cells, 0, cells, 0, cells.length);
+            // hashing during deserialization may have cached the original cells
+            cellSet = null;
+            valueCollection = null;
+        } catch (IllegalArgumentException ex) {
+            InvalidObjectException invalid = new InvalidObjectException("Invalid sparse grid cells");
+            invalid.initCause(ex);
+            throw invalid;
         }
     }
 

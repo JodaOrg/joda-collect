@@ -19,6 +19,7 @@ import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableCollection;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableList.Builder;
+import java.io.InvalidObjectException;
 import java.util.AbstractList;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -57,6 +58,30 @@ abstract class AbstractGrid<V> implements Grid<V> {
             throw new IllegalArgumentException("Grid is too large for dense storage: " + rowCount + "x" + columnCount);
         }
         return (int) capacity;
+    }
+
+    static void validateStreamCounts(int rowCount, int columnCount) throws InvalidObjectException {
+        if (rowCount < 0 || columnCount < 0) {
+            throw new InvalidObjectException("Invalid grid dimensions");
+        }
+    }
+
+    static void validateDenseStream(int rowCount, int columnCount, int size, @Nullable Object @Nullable [] values)
+            throws InvalidObjectException {
+
+        validateStreamCounts(rowCount, columnCount);
+        if (values == null || values.getClass() != Object[].class || values.length != (long) rowCount * columnCount) {
+            throw new InvalidObjectException("Invalid dense grid values");
+        }
+        int count = 0;
+        for (Object value : values) {
+            if (value != null) {
+                count++;
+            }
+        }
+        if (count != size) {
+            throw new InvalidObjectException("Invalid dense grid size");
+        }
     }
 
     //-----------------------------------------------------------------------

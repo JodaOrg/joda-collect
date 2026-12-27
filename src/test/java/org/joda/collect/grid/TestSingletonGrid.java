@@ -16,7 +16,13 @@
 package org.joda.collect.grid;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
 
+import java.io.InvalidObjectException;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import org.junit.Test;
 
 /**
@@ -151,6 +157,36 @@ public class TestSingletonGrid extends AbstractTestGrid {
 
     private ImmutableGrid<String> create() {
         return ImmutableGrid.of(2, 3, 0, 1, "Hello");
+    }
+
+    //-----------------------------------------------------------------------
+    @Test
+    public void test_deserialize_validates() throws Exception {
+        ImmutableGrid<String> grid = ImmutableGrid.of(2, 2, 1, 1, "value");
+        assertEquals(grid, serializeDeserialize(grid));
+        setField(grid, "rowCount", 1);
+        assertThrows(InvalidObjectException.class, () -> serializeDeserialize(grid));
+        setField(grid, "rowCount", 2);
+        // a HashSet hashes the grid before deferred validation runs
+        HashSet<Object> set = new HashSet<>(List.of(grid));
+        setField(grid, "cell", null);
+        assertThrows(InvalidObjectException.class, () -> serializeDeserialize(grid));
+        assertThrows(InvalidObjectException.class, () -> serializeDeserialize(set));
+    }
+
+    @Test
+    public void test_deserialize_cyclicFromCell() throws Exception {
+        List<Object> values = new ArrayList<>();
+        ImmutableCell<List<Object>> cell = ImmutableCell.of(1, 2, values);
+        ImmutableGrid<List<Object>> grid = ImmutableGrid.copyOf(2, 3, cell);
+        values.add(grid);
+
+        ImmutableCell<?> copy = (ImmutableCell<?>) serializeDeserialize(cell);
+        SingletonGrid<?> copyGrid = (SingletonGrid<?>) ((List<?>) copy.getValue()).get(0);
+        assertSame(copy, copyGrid.cell(1, 2));
+
+        setField(grid, "rowCount", 1);
+        assertThrows(InvalidObjectException.class, () -> serializeDeserialize(cell));
     }
 
 }

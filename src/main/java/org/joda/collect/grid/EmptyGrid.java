@@ -17,6 +17,8 @@ package org.joda.collect.grid;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSortedSet;
+import java.io.IOException;
+import java.io.ObjectInputStream;
 import java.io.Serial;
 import java.io.Serializable;
 import org.jspecify.annotations.Nullable;
@@ -57,6 +59,12 @@ final class EmptyGrid<V> extends ImmutableGrid<V> implements Serializable {
         validateCounts(rowCount, columnCount);
         this.rowCount = rowCount;
         this.columnCount = columnCount;
+    }
+
+    @Serial
+    private void readObject(ObjectInputStream input) throws IOException, ClassNotFoundException {
+        input.defaultReadObject();
+        validateStreamCounts(rowCount, columnCount);
     }
 
     //-----------------------------------------------------------------------

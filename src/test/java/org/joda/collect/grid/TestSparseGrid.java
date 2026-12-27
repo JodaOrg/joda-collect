@@ -17,11 +17,14 @@ package org.joda.collect.grid;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import com.google.common.collect.ForwardingCollection;
 import com.google.common.collect.ForwardingSortedMap;
+import java.io.InvalidObjectException;
+import java.lang.reflect.Field;
 import java.util.AbstractCollection;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -414,6 +417,45 @@ public class TestSparseGrid extends AbstractTestMutableGrid {
         assertEquals(2, grid.cells().tailSet(new MockCell(-1, 5, "bound")).size());
         assertEquals("first", grid.cells().first().getValue());
         assertEquals("second", grid.cells().last().getValue());
+    }
+
+    @Test
+    public void test_deserialize_rejectsInvalidCells() throws Exception {
+        SparseGrid<String> grid = SparseGrid.create(2, 2);
+        grid.put(0, 0, "first");
+        Field field = SparseGrid.class.getDeclaredField("cells");
+        field.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        SortedMap<Long, Cell<String>> cells = (SortedMap<Long, Cell<String>>) field.get(grid);
+        Long key = cells.firstKey();
+        cells.put(key, ImmutableCell.of(0, 1, "wrong key"));
+        assertThrows(InvalidObjectException.class, () -> serializeDeserialize(grid));
+        cells.put(key, new MutableCell<>(0, 0, "mutable"));
+        assertThrows(InvalidObjectException.class, () -> serializeDeserialize(grid));
+        assertThrows(InvalidObjectException.class, () -> serializeDeserialize(
+                new SparseGrid<>(2, 2, new TreeMap<>(Comparator.<Long>naturalOrder()))));
+    }
+
+    @Test
+    public void test_deserialize_cyclicFromCell() throws Exception {
+        SparseGrid<Object> grid = SparseGrid.create(1, 1);
+        grid.put(0, 0, grid);
+        Cell<Object> cell = grid.cell(0, 0);
+
+        ImmutableCell<?> copy = (ImmutableCell<?>) serializeDeserialize(cell);
+        SparseGrid<?> copyGrid = (SparseGrid<?>) copy.getValue();
+        assertSame(copy, copyGrid.cell(0, 0));
+
+        setField(grid, "rowCount", 0);
+        assertThrows(InvalidObjectException.class, () -> serializeDeserialize(cell));
+    }
+
+    @Test
+    public void test_deserialize_rejectsNegativeSize() throws Exception {
+        byte[] bytes = serialize(SparseGrid.create(2, 2));
+        // the stream ends with the four byte map size followed by an end marker
+        bytes[bytes.length - 5] = (byte) 0xFF;
+        assertThrows(InvalidObjectException.class, () -> deserialize(bytes));
     }
 
 }
