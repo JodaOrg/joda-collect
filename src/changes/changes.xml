@@ -24,6 +24,9 @@
       <action dev="jodastephen" type="fix">
         Fix sparse grid putAll replacement and validate all cells before changing the grid.
       </action>
+      <action dev="jodastephen" type="fix">
+        Fix rectangular dense grid rows and prevent grid capacity overflow.
+      </action>
     </release>
     <release version="2.0.0" date="2024-10-06" description="v2.0.0">
       <action dev="jodastephen" type="add">

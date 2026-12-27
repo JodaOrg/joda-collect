@@ -19,7 +19,9 @@ package org.joda.collect.grid;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
 
+import java.util.Arrays;
 import java.util.Iterator;
 import org.joda.collect.grid.Grid.Cell;
 import org.junit.Test;
@@ -60,6 +62,28 @@ public class TestDenseImmutableGrid extends AbstractTestImmutableGrid {
         assertEquals(2, test.columnCount());
         checkGrid(test, 0, 0, "Hello", 0, 1, "World");
         assertEquals("[2x2:(0,0)=Hello, (0,1)=World]", test.toString());
+    }
+
+    @Test
+    public void test_row_rectangular() {
+        DenseGrid<String> wide = DenseGrid.create(new String[][] {
+                {"a", "b", "c"}, {"d", "e", "f"}
+        });
+        ImmutableGrid<String> wideCopy = ImmutableGrid.copyOf(wide);
+        assertEquals(Arrays.asList("d", "e", "f"), wideCopy.row(1));
+        assertThrows(UnsupportedOperationException.class, () -> wideCopy.row(1).set(1, "changed"));
+
+        DenseGrid<String> tall = DenseGrid.create(new String[][] {
+                {"a", "b"}, {"c", "d"}, {"e", "f"}
+        });
+        ImmutableGrid<String> tallCopy = ImmutableGrid.copyOf(tall);
+        assertEquals(Arrays.asList("e", "f"), tallCopy.row(2));
+    }
+
+    @Test
+    public void test_create_capacityOverflow() {
+        SparseGrid<String> source = SparseGrid.create(65536, 65536);
+        assertThrows(IllegalArgumentException.class, () -> DenseImmutableGrid.create(source));
     }
 
     @Test

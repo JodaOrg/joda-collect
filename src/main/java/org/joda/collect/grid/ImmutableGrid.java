@@ -178,7 +178,8 @@ public abstract class ImmutableGrid<V> extends AbstractGrid<V> {
             Cell<R> cell = grid.cells().iterator().next();
             return new SingletonGrid<>(grid.rowCount(), grid.columnCount(), cell);
         }
-        if (grid.size() >= (grid.rowCount() * grid.columnCount() / 2)) {
+        long capacity = (long) grid.rowCount() * grid.columnCount();
+        if (capacity <= Integer.MAX_VALUE && grid.size() >= capacity / 2) {
             return DenseImmutableGrid.create(grid);
         }
         return new SparseImmutableGrid<>(grid);

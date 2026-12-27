@@ -80,8 +80,8 @@ final class DenseImmutableGrid<V> extends ImmutableGrid<V> implements Serializab
         }
         int rowCount = grid.rowCount();
         int columnCount = grid.columnCount();
-        validateCounts(rowCount, columnCount);
-        @Nullable V[] values = (@Nullable V[]) new Object[rowCount * columnCount];
+        int capacity = denseCapacity(rowCount, columnCount);
+        @Nullable V[] values = (@Nullable V[]) new Object[capacity];
         int size = 0;
         for (Cell<? extends V> cell : grid.cells()) {
             ImmutableCell<V> copy = ImmutableCell.<V>copyOf(cell).validateCounts(rowCount, columnCount);
@@ -261,7 +261,7 @@ final class DenseImmutableGrid<V> extends ImmutableGrid<V> implements Serializab
     @Override
     public List<@Nullable V> row(int row) {
         Preconditions.checkElementIndex(row, rowCount(), "Row index");
-        int base = row * rowCount;
+        int base = row * columnCount;
         return new Inner<>(this, base, columnCount, 1);
     }
 

@@ -17,8 +17,10 @@ package org.joda.collect.grid;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.fail;
 
+import java.util.Arrays;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
 import org.joda.collect.grid.Grid.Cell;
@@ -75,6 +77,32 @@ public class TestDenseGrid extends AbstractTestMutableGrid {
     @Test(expected = IllegalArgumentException.class)
     public void test_create_array2D_null() {
         DenseGrid.create((String[][]) null);
+    }
+
+    @Test
+    public void test_create_capacityOverflow() {
+        assertThrows(IllegalArgumentException.class, () -> DenseGrid.create(65536, 65536));
+        assertThrows(IllegalArgumentException.class, () -> DenseGrid.create(65536, 65537));
+        assertThrows(IllegalArgumentException.class, () -> DenseGrid.create(50000, 50000));
+    }
+
+    @Test
+    public void test_row_rectangular() {
+        DenseGrid<String> wide = DenseGrid.create(new String[][] {
+                {"a", "b", "c"}, {"d", "e", "f"}
+        });
+        assertEquals(Arrays.asList("d", "e", "f"), wide.row(1));
+        assertEquals("e", wide.row(1).set(1, "changed"));
+        assertEquals("changed", wide.get(1, 1));
+        assertEquals("c", wide.get(0, 2));
+
+        DenseGrid<String> tall = DenseGrid.create(new String[][] {
+                {"a", "b"}, {"c", "d"}, {"e", "f"}
+        });
+        assertEquals(Arrays.asList("e", "f"), tall.row(2));
+        assertEquals("f", tall.row(2).set(1, null));
+        assertEquals(null, tall.get(2, 1));
+        assertEquals(5, tall.size());
     }
 
     //-----------------------------------------------------------------------

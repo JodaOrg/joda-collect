@@ -54,6 +54,18 @@ public class TestSparseGrid extends AbstractTestMutableGrid {
     }
 
     @Test
+    public void test_isFull_largeCapacity() {
+        SparseGrid<String> grid = SparseGrid.create(65536, 65536);
+        assertFalse(grid.isFull());
+        grid.put(0, 0, "value");
+        assertFalse(grid.isFull());
+        assertTrue(SparseGrid.create(0, Integer.MAX_VALUE).isFull());
+        SparseGrid<String> singleton = SparseGrid.create(1, 1);
+        singleton.put(0, 0, "value");
+        assertTrue(singleton.isFull());
+    }
+
+    @Test
     public void test_putAll_replacesAndCopiesReusedCells() {
         DenseGrid<String> source = DenseGrid.create(2, 2);
         source.put(0, 0, "new");

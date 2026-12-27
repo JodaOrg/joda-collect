@@ -46,6 +46,15 @@ abstract class AbstractGrid<V> implements Grid<V> {
         }
     }
 
+    static int denseCapacity(int rowCount, int columnCount) {
+        validateCounts(rowCount, columnCount);
+        long capacity = (long) rowCount * columnCount;
+        if (capacity > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("Grid is too large for dense storage: " + rowCount + "x" + columnCount);
+        }
+        return (int) capacity;
+    }
+
     //-----------------------------------------------------------------------
     /**
      * Restricted constructor.
@@ -62,7 +71,7 @@ abstract class AbstractGrid<V> implements Grid<V> {
     //-----------------------------------------------------------------------
     @Override
     public boolean isFull() {
-        return size() == rowCount() * columnCount();
+        return size() == (long) rowCount() * columnCount();
     }
 
     @Override
