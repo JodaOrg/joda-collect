@@ -17,12 +17,11 @@ package org.joda.collect.grid;
 
 import com.google.common.collect.ImmutableCollection;
 import com.google.common.collect.ImmutableSet;
-import com.google.common.collect.Iterables;
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collection;
+import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -66,21 +65,8 @@ final class SparseImmutableGrid<V> extends ImmutableGrid<V> implements Serializa
     /**
      * Restricted constructor.
      */
-    @SuppressWarnings("unchecked")
     SparseImmutableGrid(Grid<V> gridToCopy) {
-        this.rowCount = gridToCopy.rowCount();
-        this.columnCount = gridToCopy.columnCount();
-        validateCounts(rowCount, columnCount);
-
-        int size = gridToCopy.cells().size();
-        keys = new long[size];
-        cells = new Cell[size];
-        int i = 0;
-        for (Cell<V> cell : gridToCopy.cells()) {
-            keys[i] = key(cell.getRow(), cell.getColumn());
-            cells[i] = ImmutableCell.copyOf(cell).validateCounts(rowCount, columnCount);
-            i++;
-        }
+        this(gridToCopy.rowCount(), gridToCopy.columnCount(), gridToCopy.cells());
     }
 
     private long key(int row, int column) {
@@ -96,20 +82,22 @@ final class SparseImmutableGrid<V> extends ImmutableGrid<V> implements Serializa
         this.rowCount = rowCount;
         this.columnCount = columnCount;
 
-        Collection<Cell<V>> list;
-        if (cells instanceof Collection) {
-            list = (Collection<Cell<V>>) cells;
-        } else {
-            list = new ArrayList<>();
-            Iterables.addAll(list, cells);
+        List<Cell<V>> list = new ArrayList<>();
+        for (Cell<V> cell : cells) {
+            list.add(ImmutableCell.copyOf(cell).validateCounts(rowCount, columnCount));
         }
+        list.sort(AbstractCell.comparator());
         int size = list.size();
         this.keys = new long[size];
         this.cells = new Cell[size];
         int i = 0;
         for (Cell<V> cell : list) {
-            this.keys[i] = key(cell.getRow(), cell.getColumn());
-            this.cells[i] = ImmutableCell.copyOf(cell).validateCounts(rowCount, columnCount);
+            long key = key(cell.getRow(), cell.getColumn());
+            if (i > 0 && this.keys[i - 1] == key) {
+                throw new IllegalArgumentException("Duplicate row-column: " + cell.getRow() + "," + cell.getColumn());
+            }
+            this.keys[i] = key;
+            this.cells[i] = cell;
             i++;
         }
     }

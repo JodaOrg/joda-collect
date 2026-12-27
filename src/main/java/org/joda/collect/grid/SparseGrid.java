@@ -123,22 +123,120 @@ public final class SparseGrid<V> extends AbstractGrid<V> implements Serializable
     }
 
     //-----------------------------------------------------------------------
+
+    /**
+     * Gets a live, row-then-column ordered view of the cells.
+     * <p>
+     * The ordering compares coordinates only and is inconsistent with cell equality.
+     * Adding a cell at an occupied coordinate replaces the previous cell.
+     *
+     * @return the ordered set of cells
+     */
     @Override
     public SortedSet<Cell<V>> cells() {
-        return new ForwardingSortedSet<>() {
-            @Override
-            protected SortedSet<Cell<V>> delegate() {
-                return cells;
+        return new Cells(cells);
+    }
+
+    // this ensures that cells().equals(cells()) works correctly by including the value in the comparison
+    // thus SortedSet is implemented for ordering only
+    private final class Cells extends ForwardingSortedSet<Cell<V>> {
+        private final SortedSet<Cell<V>> delegate;
+
+        private Cells(SortedSet<Cell<V>> delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        protected SortedSet<Cell<V>> delegate() {
+            return delegate;
+        }
+
+        @Override
+        public boolean add(Cell<V> element) {
+            ImmutableCell<V> copy = ImmutableCell.copyOf(element).validateCounts(rowCount, columnCount);
+            Cell<V> existing = SparseGrid.this.cell(copy.getRow(), copy.getColumn());
+            if (existing != null && delegate.contains(existing)) {
+                if (existing.equals(copy)) {
+                    return false;
+                }
+                delegate.remove(existing);
             }
-            @Override
-            public boolean add(Cell<V> element) {
-                return super.add(ImmutableCell.copyOf(element));
+            return delegate.add(copy);
+        }
+
+        @Override
+        public boolean addAll(Collection<? extends Cell<V>> collection) {
+            return standardAddAll(collection);
+        }
+
+        @Override
+        public boolean contains(@Nullable Object obj) {
+            if (obj == null) {
+                return false;
             }
-            @Override
-            public boolean addAll(Collection<? extends Cell<V>> collection) {
-                return super.standardAddAll(collection);
+            Cell<?> cell = (Cell<?>) obj;
+            Cell<V> existing = SparseGrid.this.cell(cell.getRow(), cell.getColumn());
+            return existing != null && existing.equals(cell) && delegate.contains(existing);
+        }
+
+        @Override
+        public boolean containsAll(Collection<?> collection) {
+            return standardContainsAll(collection);
+        }
+
+        @Override
+        public boolean remove(@Nullable Object obj) {
+            if (obj == null) {
+                return false;
             }
-        };
+            Cell<?> cell = (Cell<?>) obj;
+            Cell<V> existing = SparseGrid.this.cell(cell.getRow(), cell.getColumn());
+            return existing != null && existing.equals(cell) && delegate.remove(existing);
+        }
+
+        @Override
+        public boolean removeAll(Collection<?> collection) {
+            java.util.Objects.requireNonNull(collection);
+            boolean changed = false;
+            Iterator<Cell<V>> it = iterator();
+            while (it.hasNext()) {
+                if (collection.contains(it.next())) {
+                    it.remove();
+                    changed = true;
+                }
+            }
+            return changed;
+        }
+
+        @Override
+        public boolean retainAll(Collection<?> collection) {
+            return standardRetainAll(collection);
+        }
+
+        @Override
+        public boolean equals(@Nullable Object obj) {
+            return standardEquals(obj);
+        }
+
+        @Override
+        public int hashCode() {
+            return standardHashCode();
+        }
+
+        @Override
+        public SortedSet<Cell<V>> headSet(Cell<V> toElement) {
+            return new Cells(delegate.headSet(toElement));
+        }
+
+        @Override
+        public SortedSet<Cell<V>> tailSet(Cell<V> fromElement) {
+            return new Cells(delegate.tailSet(fromElement));
+        }
+
+        @Override
+        public SortedSet<Cell<V>> subSet(Cell<V> fromElement, Cell<V> toElement) {
+            return new Cells(delegate.subSet(fromElement, toElement));
+        }
     }
 
     //-----------------------------------------------------------------------
@@ -182,6 +280,33 @@ public final class SparseGrid<V> extends AbstractGrid<V> implements Serializable
             }
         }
         return false;
+    }
+
+    //-----------------------------------------------------------------------
+    @Override
+    public boolean equals(@Nullable Object obj) {
+        if (obj == this) {
+            return true;
+        }
+        if (obj instanceof SparseGrid<?> other) {
+            if (rowCount != other.rowCount || columnCount != other.columnCount || size() != other.size()) {
+                return false;
+            }
+            Iterator<Cell<V>> first = cells.iterator();
+            Iterator<? extends Cell<?>> second = other.cells.iterator();
+            while (first.hasNext()) {
+                if (!first.next().equals(second.next())) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        return super.equals(obj);
+    }
+
+    @Override
+    public int hashCode() {
+        return super.hashCode();
     }
 
 }

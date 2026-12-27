@@ -15,6 +15,9 @@
  */
 package org.joda.collect.grid;
 
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertThrows;
+
 import java.util.Iterator;
 
 import org.joda.collect.grid.Grid.Cell;
@@ -26,6 +29,16 @@ import org.junit.Test;
 public abstract class AbstractTestImmutableGrid extends AbstractTestGrid {
 
     protected abstract ImmutableGrid<String> createNonEmpty();
+
+    @Test
+    public void test_cells_contains_null() {
+        assertFalse(createNonEmpty().cells().contains(null));
+    }
+
+    @Test
+    public void test_cells_remove_null() {
+        assertThrows(UnsupportedOperationException.class, () -> createNonEmpty().cells().remove(null));
+    }
 
     //-----------------------------------------------------------------------
     @SuppressWarnings("deprecation")

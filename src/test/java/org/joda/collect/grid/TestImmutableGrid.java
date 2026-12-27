@@ -16,18 +16,33 @@
 package org.joda.collect.grid;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
-
-import org.joda.collect.grid.Grid.Cell;
-import org.junit.Test;
+import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import org.joda.collect.grid.Grid.Cell;
+import org.junit.Test;
 
 /**
  * Test ImmutableGrid factories.
  */
 public class TestImmutableGrid extends AbstractTestGrid {
+
+    @Test
+    public void test_emptyAndSingleton_cells_contains_null() {
+        assertFalse(ImmutableGrid.of().cells().contains(null));
+        assertFalse(ImmutableGrid.of("value").cells().contains(null));
+        assertThrows(UnsupportedOperationException.class, () -> ImmutableGrid.of().cells().remove(null));
+        assertThrows(UnsupportedOperationException.class, () -> ImmutableGrid.of("value").cells().remove(null));
+    }
 
     @Test
     public void test_copyOf_Grid_alreadyImmutable() {
@@ -166,6 +181,126 @@ public class TestImmutableGrid extends AbstractTestGrid {
         assertEquals(2, test.rowCount());
         assertEquals(3, test.columnCount());
         checkGrid(test, 0, 1, "Hello", 0, 2, "World");
+    }
+
+    @Test
+    public void test_copyOf_intIntCells_unsorted() {
+        List<Cell<String>> cells = List.of(
+                ImmutableCell.of(3, 3, "last"),
+                ImmutableCell.of(0, 0, "first"),
+                ImmutableCell.of(2, 2, "middle"));
+        ImmutableGrid<String> test = ImmutableGrid.copyOf(4, 4, cells);
+        assertEquals("first", test.get(0, 0));
+        assertEquals("middle", test.get(2, 2));
+        assertEquals("last", test.get(3, 3));
+        assertTrue(test.contains(3, 3));
+        assertEquals(ImmutableCell.of(3, 3, "last"), test.cell(3, 3));
+        assertEquals(List.of("first", "middle", "last"), new ArrayList<>(test.values()));
+        assertEquals(List.of(cells.get(1), cells.get(2), cells.get(0)), new ArrayList<>(test.cells()));
+
+        SparseGrid<String> expected = SparseGrid.create(4, 4);
+        expected.put(0, 0, "first");
+        expected.put(2, 2, "middle");
+        expected.put(3, 3, "last");
+        assertTrue(test.equals(expected));
+        assertTrue(expected.equals(test));
+        assertEquals(expected.hashCode(), test.hashCode());
+    }
+
+    @Test
+    public void test_copyOf_Grid_unsortedCells() {
+        Set<Cell<String>> unordered = new LinkedHashSet<>(List.of(
+                ImmutableCell.of(3, 3, "last"),
+                ImmutableCell.of(0, 0, "first"),
+                ImmutableCell.of(2, 2, "middle")));
+        ImmutableGrid<String> test = ImmutableGrid.copyOf(grid(4, 4, unordered));
+        assertEquals("first", test.get(0, 0));
+        assertEquals("middle", test.get(2, 2));
+        assertEquals("last", test.get(3, 3));
+    }
+
+    @Test
+    public void test_copyOf_Grid_duplicateCoordinates() {
+        Set<Cell<String>> duplicates = new LinkedHashSet<>(List.of(
+                ImmutableCell.of(0, 0, "first"),
+                ImmutableCell.of(0, 0, "different")));
+        assertThrows(IllegalArgumentException.class, () -> ImmutableGrid.copyOf(grid(2, 2, duplicates)));
+        assertThrows(IllegalArgumentException.class, () -> ImmutableGrid.copyOf(grid(4, 4, duplicates)));
+    }
+
+    private static Grid<String> grid(int rows, int columns, Set<Cell<String>> cells) {
+        return new AbstractGrid<>() {
+            @Override
+            public int rowCount() {
+                return rows;
+            }
+
+            @Override
+            public int columnCount() {
+                return columns;
+            }
+
+            @Override
+            public Set<Cell<String>> cells() {
+                return cells;
+            }
+
+            @Override
+            public void clear() {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public void put(int row, int column, String value) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public void putAll(Grid<? extends String> grid) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public boolean remove(int row, int column) {
+                throw new UnsupportedOperationException();
+            }
+        };
+    }
+
+    @Test
+    public void test_copyOf_duplicateCoordinates() {
+        Cell<String> first = ImmutableCell.of(1, 1, "first");
+        Cell<String> different = ImmutableCell.of(1, 1, "different");
+        assertThrows(IllegalArgumentException.class, () -> ImmutableGrid.copyOf(2, 2, List.of(first, first)));
+        assertThrows(IllegalArgumentException.class, () -> ImmutableGrid.copyOf(2, 2, List.of(first, different)));
+        assertThrows(IllegalArgumentException.class, () -> ImmutableGrid.copyOfDeriveCounts(List.of(first, first)));
+        assertThrows(IllegalArgumentException.class, () -> ImmutableGrid.copyOfDeriveCounts(List.of(first, different)));
+    }
+
+    @Test
+    public void test_copyOf_singleUseIterable() {
+        List<Cell<String>> cells = List.of(ImmutableCell.of(1, 2, "first"), ImmutableCell.of(0, 0, "second"));
+        Iterator<Cell<String>> firstIterator = cells.iterator();
+        ImmutableGrid<String> explicit = ImmutableGrid.copyOf(3, 4, () -> firstIterator);
+        assertEquals("first", explicit.get(1, 2));
+        assertEquals("second", explicit.get(0, 0));
+
+        Iterator<Cell<String>> secondIterator = cells.iterator();
+        ImmutableGrid<String> derived = ImmutableGrid.copyOfDeriveCounts(() -> secondIterator);
+        assertEquals(2, derived.rowCount());
+        assertEquals(3, derived.columnCount());
+        assertEquals("first", derived.get(1, 2));
+        assertEquals("second", derived.get(0, 0));
+    }
+
+    @Test
+    public void test_copyOfDeriveCounts_reusedIteratorCell() {
+        DenseGrid<String> input = DenseGrid.create(2, 2);
+        input.put(0, 0, "first");
+        input.put(1, 1, "second");
+        ImmutableGrid<String> test = ImmutableGrid.copyOfDeriveCounts(input.cells());
+        assertEquals("first", test.get(0, 0));
+        assertEquals("second", test.get(1, 1));
     }
 
     @Test

@@ -226,7 +226,10 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
         }
 
         @Override
-        public boolean contains(Object obj) {
+        public boolean contains(@Nullable Object obj) {
+            if (obj == null) {
+                return false;
+            }
             Cell<?> cell = (Cell<?>) obj;
             return Objects.equal(cell.getValue(), grid.get(cell.getRow(), cell.getColumn()));
         }
@@ -282,15 +285,20 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
         public boolean add(Cell<V> cell) {
             //noinspection ConstantValue - validation
             Preconditions.checkArgument(cell != null, "Cell must not be null");
-            int oldSize = grid.size;
+            V old = grid.get(cell.getRow(), cell.getColumn());
             grid.put(cell.getRow(), cell.getColumn(), cell.getValue());
-            return grid.size > oldSize;
+            return !Objects.equal(old, cell.getValue());
         }
 
         @Override
-        public boolean remove(Object obj) {
+        public boolean remove(@Nullable Object obj) {
+            if (obj == null) {
+                return false;
+            }
             Cell<?> cell = (Cell<?>) obj;
-            return grid.remove(cell.getRow(), cell.getColumn());
+            Cell<V> existing = grid.cell(cell.getRow(), cell.getColumn());
+            return existing != null && existing.equals(cell) &&
+                    grid.remove(cell.getRow(), cell.getColumn());
         }
 
         @Override
@@ -464,7 +472,10 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
     @Override
     public boolean equals(@Nullable Object obj) {
         return obj == this ||
-                (obj instanceof DenseGrid<?> other && Arrays.equals(values, other.values)) ||
+                (obj instanceof DenseGrid<?> other &&
+                        rowCount == other.rowCount &&
+                        columnCount == other.columnCount &&
+                        Arrays.equals(values, other.values)) ||
                 super.equals(obj);
     }
 
