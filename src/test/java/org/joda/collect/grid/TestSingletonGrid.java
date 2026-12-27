@@ -16,9 +16,12 @@
 package org.joda.collect.grid;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 
 import java.io.InvalidObjectException;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.Test;
 
 /**
@@ -165,6 +168,21 @@ public class TestSingletonGrid extends AbstractTestGrid {
         setField(grid, "rowCount", 2);
         setField(grid, "cell", null);
         assertThrows(InvalidObjectException.class, () -> serializeDeserialize(grid));
+    }
+
+    @Test
+    public void test_deserialize_cyclicFromCell() throws Exception {
+        List<Object> values = new ArrayList<>();
+        ImmutableCell<List<Object>> cell = ImmutableCell.of(1, 2, values);
+        ImmutableGrid<List<Object>> grid = ImmutableGrid.copyOf(2, 3, cell);
+        values.add(grid);
+
+        ImmutableCell<?> copy = (ImmutableCell<?>) serializeDeserialize(cell);
+        SingletonGrid<?> copyGrid = (SingletonGrid<?>) ((List<?>) copy.getValue()).get(0);
+        assertSame(copy, copyGrid.cell(1, 2));
+
+        setField(grid, "rowCount", 1);
+        assertThrows(InvalidObjectException.class, () -> serializeDeserialize(cell));
     }
 
 }

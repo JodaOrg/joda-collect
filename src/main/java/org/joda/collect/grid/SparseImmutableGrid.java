@@ -121,6 +121,11 @@ final class SparseImmutableGrid<V> extends ImmutableGrid<V> implements Serializa
                 cells.getClass() != Cell[].class || keys.length != cells.length) {
             throw new InvalidObjectException("Invalid sparse grid dimensions or arrays");
         }
+        // in a cyclic graph the cells may not be fully read yet
+        input.registerValidation(this::validateStreamCells, 0);
+    }
+
+    private void validateStreamCells() throws InvalidObjectException {
         for (Cell<V> cell : cells) {
             //noinspection ConstantValue - validation
             if (cell == null || !exists(cell.getRow(), cell.getColumn()) || cell.getValue() == null) {
@@ -131,6 +136,9 @@ final class SparseImmutableGrid<V> extends ImmutableGrid<V> implements Serializa
             SparseImmutableGrid<V> sorted = new SparseImmutableGrid<>(rowCount, columnCount, Arrays.asList(cells));
             System.arraycopy(sorted.keys, 0, keys, 0, keys.length);
             System.arraycopy(sorted.cells, 0, cells, 0, cells.length);
+            // hashing during deserialization may have cached the original cells
+            cellSet = null;
+            valueCollection = null;
         } catch (IllegalArgumentException ex) {
             InvalidObjectException invalid = new InvalidObjectException("Invalid sparse grid cells");
             invalid.initCause(ex);

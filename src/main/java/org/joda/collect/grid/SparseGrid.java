@@ -115,6 +115,11 @@ public final class SparseGrid<V> extends AbstractGrid<V> implements Serializable
         if (cells == null || cells.getClass() != TreeMap.class || cells.comparator() != null || cells.size() < 0) {
             throw new InvalidObjectException("Invalid sparse grid cells");
         }
+        // in a cyclic graph the cells may not be fully read yet
+        input.registerValidation(this::validateStreamCells, 0);
+    }
+
+    private void validateStreamCells() throws InvalidObjectException {
         long previous = -1;
         for (Map.Entry<?, ?> entry : ((Map<?, ?>) cells).entrySet()) {
             if (!(entry.getKey() instanceof Long key) ||

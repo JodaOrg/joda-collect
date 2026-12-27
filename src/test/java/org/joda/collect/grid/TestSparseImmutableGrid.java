@@ -17,12 +17,16 @@ package org.joda.collect.grid;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import java.io.InvalidObjectException;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import org.joda.collect.grid.Grid.Cell;
 import org.junit.Test;
 
@@ -110,6 +114,35 @@ public class TestSparseImmutableGrid extends AbstractTestImmutableGrid {
         cells[1] = new ImmutableCell<>(1, 2, null);
         byte[] nullValue = serialize(grid);
         assertThrows(InvalidObjectException.class, () -> deserialize(nullValue));
+    }
+
+    @Test
+    public void test_deserialize_cyclicFromCell() throws Exception {
+        List<Object> values = new ArrayList<>();
+        ImmutableCell<List<Object>> cell = ImmutableCell.of(1, 2, values);
+        ImmutableGrid<List<Object>> grid = ImmutableGrid.copyOf(2, 3, List.of(cell));
+        values.add(grid);
+
+        ImmutableCell<?> copy = (ImmutableCell<?>) serializeDeserialize(cell);
+        SparseImmutableGrid<?> copyGrid = (SparseImmutableGrid<?>) ((List<?>) copy.getValue()).get(0);
+        assertSame(copy, copyGrid.cell(1, 2));
+
+        setField(grid, "rowCount", 1);
+        assertThrows(InvalidObjectException.class, () -> serializeDeserialize(cell));
+    }
+
+    @Test
+    public void test_deserialize_legacyUnsortedCells_inHashSet() throws Exception {
+        SparseImmutableGrid<String> grid = new SparseImmutableGrid<>(1, 2, List.of(
+                ImmutableCell.of(0, 0, "first"), ImmutableCell.of(0, 1, "last")));
+        setField(grid, "keys", new long[] {1, 0});
+        setField(grid, "cells", new Cell<?>[] {ImmutableCell.of(0, 1, "last"), ImmutableCell.of(0, 0, "first")});
+
+        // the set calls hashCode() on the grid before the whole graph has been read
+        Set<?> copy = (Set<?>) serializeDeserialize(new HashSet<>(Set.of(grid)));
+        ImmutableGrid<?> copyGrid = (ImmutableGrid<?>) copy.iterator().next();
+        assertEquals(List.of(ImmutableCell.of(0, 0, "first"), ImmutableCell.of(0, 1, "last")),
+                List.copyOf(copyGrid.cells()));
     }
 
     @Test

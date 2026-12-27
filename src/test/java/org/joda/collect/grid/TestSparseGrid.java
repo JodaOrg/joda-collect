@@ -17,6 +17,7 @@ package org.joda.collect.grid;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
@@ -433,6 +434,20 @@ public class TestSparseGrid extends AbstractTestMutableGrid {
         assertThrows(InvalidObjectException.class, () -> serializeDeserialize(grid));
         assertThrows(InvalidObjectException.class, () -> serializeDeserialize(
                 new SparseGrid<>(2, 2, new TreeMap<>(Comparator.<Long>naturalOrder()))));
+    }
+
+    @Test
+    public void test_deserialize_cyclicFromCell() throws Exception {
+        SparseGrid<Object> grid = SparseGrid.create(1, 1);
+        grid.put(0, 0, grid);
+        Cell<Object> cell = grid.cell(0, 0);
+
+        ImmutableCell<?> copy = (ImmutableCell<?>) serializeDeserialize(cell);
+        SparseGrid<?> copyGrid = (SparseGrid<?>) copy.getValue();
+        assertSame(copy, copyGrid.cell(0, 0));
+
+        setField(grid, "rowCount", 0);
+        assertThrows(InvalidObjectException.class, () -> serializeDeserialize(cell));
     }
 
     @Test
