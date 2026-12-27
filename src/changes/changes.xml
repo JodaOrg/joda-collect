@@ -21,8 +21,8 @@
       <action dev="jodastephen" type="fix">
         Fix immutable grid copies of unordered cells and reject duplicate coordinates.
       </action>
-      <action dev="jodastephen" type="update">
-        Compare sparse grids using ordered cell iteration.
+      <action dev="jodastephen" type="fix">
+        Fix sparse grid putAll validation and replacement of existing cells.
       </action>
     </release>
     <release version="2.0.0" date="2024-10-06" description="v2.0.0">
