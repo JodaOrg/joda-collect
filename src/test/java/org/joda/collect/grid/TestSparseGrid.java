@@ -81,6 +81,47 @@ public class TestSparseGrid extends AbstractTestMutableGrid {
     }
 
     @Test
+    public void test_putAll_validatesAllCellsBeforeChangingGrid() {
+        SparseGrid<String> grid = SparseGrid.create(2, 2);
+        grid.put(0, 0, "existing");
+        DenseGrid<String> badRow = DenseGrid.create(3, 3);
+        badRow.put(0, 0, "replacement");
+        badRow.put(1, 1, "new");
+        badRow.put(2, 0, "outside");
+        assertThrows(IndexOutOfBoundsException.class, () -> grid.putAll(badRow));
+        assertEquals(1, grid.size());
+        assertEquals("existing", grid.get(0, 0));
+        assertFalse(grid.contains(1, 1));
+
+        DenseGrid<String> badColumn = DenseGrid.create(3, 3);
+        badColumn.put(0, 0, "replacement");
+        badColumn.put(0, 2, "outside");
+        assertThrows(IndexOutOfBoundsException.class, () -> grid.putAll(badColumn));
+        assertEquals(1, grid.size());
+        assertEquals("existing", grid.get(0, 0));
+    }
+
+    @Test
+    public void test_putAll_prevalidatesMalformedImmutableCells() {
+        SparseGrid<String> grid = SparseGrid.create(2, 2);
+        grid.put(0, 0, "existing");
+        SortedSet<Cell<String>> cells = new TreeSet<>(AbstractCell.comparator());
+        cells.add(ImmutableCell.of(0, 0, "replacement"));
+        cells.add(new ImmutableCell<>(1, -1, "invalid"));
+        SparseGrid<String> source = new SparseGrid<>(2, 2, cells);
+        assertThrows(IndexOutOfBoundsException.class, () -> grid.putAll(source));
+        assertEquals("existing", grid.get(0, 0));
+        assertEquals(1, grid.size());
+
+        cells.clear();
+        cells.add(ImmutableCell.of(0, 0, "replacement"));
+        cells.add(new ImmutableCell<>(1, 0, null));
+        assertThrows(IllegalArgumentException.class, () -> grid.putAll(source));
+        assertEquals("existing", grid.get(0, 0));
+        assertEquals(1, grid.size());
+    }
+
+    @Test
     public void test_putAll_self() {
         SparseGrid<String> grid = SparseGrid.create(2, 2);
         grid.put(0, 0, "first");

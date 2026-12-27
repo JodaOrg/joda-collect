@@ -23,6 +23,7 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
@@ -199,7 +200,7 @@ public final class SparseGrid<V> extends AbstractGrid<V> implements Serializable
 
         @Override
         public boolean removeAll(Collection<?> collection) {
-            java.util.Objects.requireNonNull(collection);
+            Objects.requireNonNull(collection);
             if (collection.isEmpty() || isEmpty()) {
                 return false;
             }
@@ -210,6 +211,7 @@ public final class SparseGrid<V> extends AbstractGrid<V> implements Serializable
                     int row = cell.getRow();
                     int column = cell.getColumn();
                     Object value = cell.getValue();
+                    //noinspection ConstantValue - defensive
                     if (exists(row, column) && value != null) {
                         candidates.add(ImmutableCell.of(row, column, value));
                     }
@@ -248,6 +250,7 @@ public final class SparseGrid<V> extends AbstractGrid<V> implements Serializable
         }
 
         @Override
+        @SuppressWarnings("EqualsDoesntCheckParameterClass")  // standardEquals covers this
         public boolean equals(@Nullable Object obj) {
             return standardEquals(obj);
         }
@@ -289,6 +292,11 @@ public final class SparseGrid<V> extends AbstractGrid<V> implements Serializable
         cells.add(cell);
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * All source cells are validated before the grid is changed.
+     */
     @Override
     public void putAll(Grid<? extends V> grid) {
         //noinspection ConstantValue - validation
@@ -297,7 +305,15 @@ public final class SparseGrid<V> extends AbstractGrid<V> implements Serializable
         }
         List<ImmutableCell<V>> copies = new ArrayList<>();
         for (Cell<? extends V> cell : grid.cells()) {
-            copies.add(ImmutableCell.copyOf(cell));
+            ImmutableCell<V> copy = ImmutableCell.copyOf(cell);
+            if (!exists(copy.getRow(), copy.getColumn())) {
+                throw new IndexOutOfBoundsException("Invalid row-column: " + copy.getRow() + "," + copy.getColumn());
+            }
+            //noinspection ConstantValue - validation
+            if (copy.getValue() == null) {
+                throw new IllegalArgumentException("Value must not be null");
+            }
+            copies.add(copy);
         }
         for (Cell<V> cell : copies) {
             put(cell.getRow(), cell.getColumn(), cell.getValue());
