@@ -23,6 +23,7 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Immutable implementation of the {@code Grid} data structure.
@@ -55,11 +56,11 @@ final class SparseImmutableGrid<V> extends ImmutableGrid<V> implements Serializa
     /**
      * The cell set.
      */
-    private transient ImmutableSet<Cell<V>> cellSet;
+    private transient @Nullable ImmutableSet<Cell<V>> cellSet;
     /**
      * The values.
      */
-    private transient ImmutableCollection<V> valueCollection;
+    private transient @Nullable ImmutableCollection<V> valueCollection;
 
     //-----------------------------------------------------------------------
     /**
@@ -139,7 +140,7 @@ final class SparseImmutableGrid<V> extends ImmutableGrid<V> implements Serializa
     }
 
     @Override
-    public V get(int row, int column) {
+    public @Nullable V get(int row, int column) {
         if (exists(row, column)) {
             int index = Arrays.binarySearch(keys, key(row, column));
             if (index >= 0) {
@@ -150,7 +151,7 @@ final class SparseImmutableGrid<V> extends ImmutableGrid<V> implements Serializa
     }
 
     @Override
-    public Cell<V> cell(int row, int column) {
+    public @Nullable Cell<V> cell(int row, int column) {
         if (exists(row, column)) {
             int index = Arrays.binarySearch(keys, key(row, column));
             if (index >= 0) {

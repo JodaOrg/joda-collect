@@ -19,6 +19,7 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import java.io.Serial;
 import java.io.Serializable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Immutable implementation of the {@code Grid} data structure storing one cell.
@@ -88,17 +89,17 @@ final class SingletonGrid<V> extends ImmutableGrid<V> implements Serializable {
     }
 
     @Override
-    public boolean containsValue(Object valueToFind) {
+    public boolean containsValue(@Nullable Object valueToFind) {
         return cell.equalValue(valueToFind);
     }
 
     @Override
-    public V get(int row, int column) {
+    public @Nullable V get(int row, int column) {
         return cell.equalRowColumn(row, column) ? cell.getValue() : null;
     }
 
     @Override
-    public Cell<V> cell(int row, int column) {
+    public @Nullable Cell<V> cell(int row, int column) {
         return cell.equalRowColumn(row, column) ? cell : null;
     }
 

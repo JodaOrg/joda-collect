@@ -20,4 +20,7 @@
  * The grid data structure provides a grid of values accessed by row and column.
  * It differs from Guava's {@code Table} in that the row and column are always {@code int}.
  */
+@NullMarked
 package org.joda.collect.grid;
+
+import org.jspecify.annotations.NullMarked;

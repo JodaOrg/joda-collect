@@ -28,6 +28,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Mutable implementation of the {@code Grid} data structure based on an array.
@@ -58,7 +59,7 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
     /**
      * The values.
      */
-    private final V[] values;
+    private final @Nullable V[] values;
 
     //-----------------------------------------------------------------------
     /**
@@ -82,6 +83,7 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
      */
     @SuppressWarnings("unchecked")
     public static <V> DenseGrid<V> create(Grid<? extends V> grid) {
+        //noinspection ConstantValue - validation
         if (grid == null) {
             throw new IllegalArgumentException("Grid must not be null");
         }
@@ -103,7 +105,8 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
      * @param array  the array, first by row, then by column
      * @return the mutable grid, not null
      */
-    public static <V> DenseGrid<V> create(V[][] array) {
+    public static <V> DenseGrid<V> create(@Nullable V[][] array) {
+        //noinspection ConstantValue - validation
         if (array == null) {
             throw new IllegalArgumentException("Array must not be null");
         }
@@ -117,7 +120,7 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
         }
         DenseGrid<V> created = DenseGrid.create(rowCount, columnCount);
         for (int row = 0; row < array.length; row++) {
-            V[] rowValues = array[row];
+            @Nullable V[] rowValues = array[row];
             for (int column = 0; column < rowValues.length; column++) {
                 V cellValue = rowValues[column];
                 if (cellValue != null) {
@@ -138,7 +141,7 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
         validateCounts(rowCount, columnCount);
         this.rowCount = rowCount;
         this.columnCount = columnCount;
-        this.values = (V[]) new Object[rowCount * columnCount];
+        this.values = (@Nullable V[]) new Object[rowCount * columnCount];
     }
 
     /**
@@ -176,7 +179,7 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
     }
 
     @Override
-    public boolean containsValue(Object valueToFind) {
+    public boolean containsValue(@Nullable Object valueToFind) {
         if (valueToFind != null) {
             for (Object value : values) {
                 if (valueToFind.equals(value)) {
@@ -188,7 +191,7 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
     }
 
     @Override
-    public V get(int row, int column) {
+    public @Nullable V get(int row, int column) {
         if (exists(row, column)) {
             return values[row * columnCount + column];
         }
@@ -196,7 +199,7 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
     }
 
     @Override
-    public Cell<V> cell(int row, int column) {
+    public @Nullable Cell<V> cell(int row, int column) {
         V value = get(row, column);
         return (value != null ? ImmutableCell.of(row, column, value) : null);
     }
@@ -231,7 +234,7 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
         @Override
         public Iterator<Cell<V>> iterator() {
             return new Iterator<>() {
-                private MutableCell<V> cell;
+                private @Nullable MutableCell<V> cell;
                 private int current = -1;
 
                 @Override
@@ -277,6 +280,7 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
 
         @Override
         public boolean add(Cell<V> cell) {
+            //noinspection ConstantValue - validation
             Preconditions.checkArgument(cell != null, "Cell must not be null");
             int oldSize = grid.size;
             grid.put(cell.getRow(), cell.getColumn(), cell.getValue());
@@ -311,29 +315,29 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
 
     //-----------------------------------------------------------------------
     @Override
-    public List<V> row(int row) {
+    public List<@Nullable V> row(int row) {
         Preconditions.checkElementIndex(row, rowCount(), "Row index");
         int base = row * rowCount;
         return new Inner<>(this, base, columnCount, 1);
     }
 
     @Override
-    public List<List<V>> rows() {
+    public List<List<@Nullable V>> rows() {
         return new Outer<>(this, rowCount, columnCount, columnCount, 1);
     }
 
     @Override
-    public List<V> column(int column) {
+    public List<@Nullable V> column(int column) {
         Preconditions.checkElementIndex(column, columnCount(), "Column index");
         return new Inner<>(this, column, rowCount, columnCount);
     }
 
     @Override
-    public List<List<V>> columns() {
+    public List<List<@Nullable V>> columns() {
         return new Outer<>(this, columnCount, 1, rowCount, columnCount);
     }
 
-    static class Outer<V> extends AbstractList<List<V>> {
+    static class Outer<V> extends AbstractList<List<@Nullable V>> {
         private final DenseGrid<V> grid;
         private final int size;
         private final int gap;
@@ -354,14 +358,14 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
         }
 
         @Override
-        public List<V> get(int index) {
+        public List<@Nullable V> get(int index) {
             Preconditions.checkElementIndex(index, size);
             int base = index * gap;
             return new Inner<>(grid, base, innerSize, innerGap);
         }
     }
 
-    static class Inner<V> extends AbstractList<V> {
+    static class Inner<V> extends AbstractList<@Nullable V> {
         private final DenseGrid<V> grid;
         private final int size;
         private final int offset;
@@ -380,14 +384,14 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
         }
 
         @Override
-        public V get(int index) {
+        public @Nullable V get(int index) {
             Preconditions.checkElementIndex(index, size);
             int arrayIndex = index * gap + offset;
             return grid.values[arrayIndex];
         }
 
         @Override
-        public V set(int index, V newValue) {
+        public @Nullable V set(int index, @Nullable V newValue) {
             Preconditions.checkElementIndex(index, size);
             int arrayIndex = index * gap + offset;
             V old = grid.values[arrayIndex];
@@ -413,6 +417,7 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
         if (!exists(row, column)) {
             throw new IndexOutOfBoundsException("Invalid row-column: " + row + "," + column);
         }
+        //noinspection ConstantValue - validation
         if (value == null) {
             throw new IllegalArgumentException("Value must not be null");
         }
@@ -425,8 +430,9 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
 
     @Override
     public void putAll(Grid<? extends V> grid) {
+        //noinspection ConstantValue - validation
         if (grid == null) {
-            throw new IllegalArgumentException("Grid must nor be null");
+            throw new IllegalArgumentException("Grid must not be null");
         }
         for (Cell<? extends V> cell : grid.cells()) {
             put(cell.getRow(), cell.getColumn(), cell.getValue());
@@ -450,13 +456,13 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
      *
      * @return the array, not null
      */
-    V[] valuesArray() {
+    @Nullable V[] valuesArray() {
         return values.clone();
     }
 
     //-----------------------------------------------------------------------
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         return obj == this ||
                 (obj instanceof DenseGrid<?> other && Arrays.equals(values, other.values)) ||
                 super.equals(obj);

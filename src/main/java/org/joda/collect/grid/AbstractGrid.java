@@ -21,6 +21,7 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableList.Builder;
 import java.util.AbstractList;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Abstract implementation of the {@code Grid} data structure.
@@ -80,18 +81,18 @@ abstract class AbstractGrid<V> implements Grid<V> {
     }
 
     @Override
-    public boolean containsValue(Object valueToFind) {
+    public boolean containsValue(@Nullable Object valueToFind) {
         return (valueToFind != null && values().contains(valueToFind));
     }
 
     @Override
-    public V get(int row, int column) {
+    public @Nullable V get(int row, int column) {
         Cell<V> cell = cell(row, column);
         return (cell != null ? cell.getValue() : null);
     }
 
     @Override
-    public Cell<V> cell(int row, int column) {
+    public @Nullable Cell<V> cell(int row, int column) {
         if (exists(row, column)) {
             for (Cell<V> cell : cells()) {
                 if (cell.getRow() == row && cell.getColumn() == column) {
@@ -114,28 +115,28 @@ abstract class AbstractGrid<V> implements Grid<V> {
 
     //-----------------------------------------------------------------------
     @Override
-    public List<V> row(int row) {
+    public List<@Nullable V> row(int row) {
         Preconditions.checkElementIndex(row, rowCount(), "Row index");
         return new Inner<>(this, columnCount(), row, true);
     }
 
     @Override
-    public List<List<V>> rows() {
+    public List<List<@Nullable V>> rows() {
         return new Outer<>(this, rowCount(), columnCount(), true);
     }
 
     @Override
-    public List<V> column(int column) {
+    public List<@Nullable V> column(int column) {
         Preconditions.checkElementIndex(column, columnCount(), "Column index");
         return new Inner<>(this, rowCount(), column, false);
     }
 
     @Override
-    public List<List<V>> columns() {
+    public List<List<@Nullable V>> columns() {
         return new Outer<>(this, columnCount(), rowCount(), false);
     }
 
-    static class Outer<V> extends AbstractList<List<V>> {
+    static class Outer<V> extends AbstractList<List<@Nullable V>> {
         private final Grid<V> grid;
         private final int size;
         private final int innerSize;
@@ -154,13 +155,13 @@ abstract class AbstractGrid<V> implements Grid<V> {
         }
 
         @Override
-        public List<V> get(int index) {
+        public List<@Nullable V> get(int index) {
             Preconditions.checkElementIndex(index, size);
             return new Inner<>(grid, innerSize, index, rows);
         }
     }
 
-    static class Inner<V> extends AbstractList<V> {
+    static class Inner<V> extends AbstractList<@Nullable V> {
         private final Grid<V> grid;
         private final int size;
         private final int outerIndex;
@@ -179,7 +180,7 @@ abstract class AbstractGrid<V> implements Grid<V> {
         }
 
         @Override
-        public V get(int index) {
+        public @Nullable V get(int index) {
             Preconditions.checkElementIndex(index, size);
             if (rows) {
                 return grid.get(outerIndex, index);
@@ -189,7 +190,7 @@ abstract class AbstractGrid<V> implements Grid<V> {
         }
 
         @Override
-        public V set(int index, V newValue) {
+        public @Nullable V set(int index, @Nullable V newValue) {
             V old = get(index);
             if (rows) {
                 if (newValue == null) {
@@ -217,7 +218,7 @@ abstract class AbstractGrid<V> implements Grid<V> {
 
     //-----------------------------------------------------------------------
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         return obj == this ||
                 (obj instanceof Grid<?> other &&
                         rowCount() == other.rowCount() &&
