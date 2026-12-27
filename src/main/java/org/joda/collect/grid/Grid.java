@@ -38,7 +38,7 @@ public interface Grid<V> {
      * A grid has a fixed number of rows and columns, but not all cells must be occupied.
      * This returns the row capacity, not the number of occupied rows.
      * It is guaranteed that {@link #contains(int, int)} will return {@code false}
-     * for indices larger than the row count.
+     * for indices greater than or equal to the row count.
      *
      * @return the number of rows, zero or greater
      */
@@ -50,7 +50,7 @@ public interface Grid<V> {
      * A grid has a fixed number of rows and columns, but not all cells must be occupied.
      * This returns the column capacity, not the number of occupied columns.
      * It is guaranteed that {@link #contains(int, int)} will return {@code false}
-     * for indices larger than the column count.
+     * for indices greater than or equal to the column count.
      *
      * @return the number of columns, zero or greater
      */
@@ -59,8 +59,8 @@ public interface Grid<V> {
     /**
      * Checks if the specified row-column exists.
      * <p>
-     * This simply checks that the row and column indices are between
-     * zero and the row and column counts.
+     * This simply checks that the row and column indices are zero or greater
+     * and less than the row and column counts.
      *
      * @param row  the row
      * @param column  the column
@@ -178,6 +178,7 @@ public interface Grid<V> {
      * @param column  the column, zero or greater
      * @param value  the value to put into the grid, not null
      * @throws IndexOutOfBoundsException if either index does not exist
+     * @throws IllegalArgumentException if the value is null
      * @throws UnsupportedOperationException if read-only
      */
     void put(int row, int column, V value);
@@ -190,6 +191,7 @@ public interface Grid<V> {
      *
      * @param grid  the grid to put into this grid, not null
      * @throws IndexOutOfBoundsException if a cell has an invalid index
+     * @throws IllegalArgumentException if the grid is null
      * @throws UnsupportedOperationException if read-only
      */
     void putAll(Grid<? extends V> grid);
@@ -216,8 +218,9 @@ public interface Grid<V> {
      * Removing null from an immutable set throws {@code UnsupportedOperationException}.
      * The cells are returned in order, looping around rows, then columns.
      * <p>
-     * The cell returned from the set iterator may be a mutable {@code Cell}
-     * implementation that cannot be stored beyond the lifetime of an iteration.
+     * The grids in this library return immutable cells from the set iterator, which may be stored.
+     * They also allow the value of an existing cell to be replaced during iteration.
+     * Other implementations may return a mutable {@code Cell} that is only valid until the next iteration.
      *
      * @return the set of all cells, not null
      */
@@ -287,13 +290,13 @@ public interface Grid<V> {
      * The returned list is immutable, except for the {@link List#set(int, Object)}
      * method on the inner list, which adds, updates or deletes from the underlying grid.
      *
-     * @return the entire grid, by row then column, not null
+     * @return the entire grid, by column then row, not null
      */
     List<List<@Nullable V>> columns();
 
     //-----------------------------------------------------------------------
     /**
-     * A cell within the grid compared only using row and column.
+     * A cell within the grid, consisting of a row, column and value.
      *
      * @param <V> the type of the value
      */
@@ -332,7 +335,7 @@ public interface Grid<V> {
         /**
          * Checks if the value of this cell matches the specified value.
          *
-         * @param value  the row to check, null returns false
+         * @param value  the value to check, null returns false
          * @return true if equal
          */
         boolean equalValue(@Nullable Object value);

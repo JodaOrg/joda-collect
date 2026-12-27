@@ -17,6 +17,9 @@ package org.joda.collect.grid;
 
 import com.google.common.collect.ImmutableCollection;
 import com.google.common.collect.ImmutableSet;
+import java.io.IOException;
+import java.io.InvalidObjectException;
+import java.io.ObjectInputStream;
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -99,6 +102,29 @@ final class SparseImmutableGrid<V> extends ImmutableGrid<V> implements Serializa
             this.keys[i] = key;
             this.cells[i] = cell;
             i++;
+        }
+    }
+
+    @Serial
+    private void readObject(ObjectInputStream input) throws IOException, ClassNotFoundException {
+        input.defaultReadObject();
+        if (rowCount < 0 || columnCount < 0 || keys == null || cells == null || keys.length != cells.length) {
+            throw new InvalidObjectException("Invalid sparse grid dimensions or arrays");
+        }
+        for (Cell<V> cell : cells) {
+            //noinspection ConstantValue - validation
+            if (cell == null || !exists(cell.getRow(), cell.getColumn()) || cell.getValue() == null) {
+                throw new InvalidObjectException("Invalid sparse grid cell");
+            }
+        }
+        try {
+            SparseImmutableGrid<V> sorted = new SparseImmutableGrid<>(rowCount, columnCount, Arrays.asList(cells));
+            System.arraycopy(sorted.keys, 0, keys, 0, keys.length);
+            System.arraycopy(sorted.cells, 0, cells, 0, cells.length);
+        } catch (IllegalArgumentException ex) {
+            InvalidObjectException invalid = new InvalidObjectException("Invalid sparse grid cells");
+            invalid.initCause(ex);
+            throw invalid;
         }
     }
 

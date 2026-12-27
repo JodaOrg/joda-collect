@@ -16,7 +16,19 @@
 package org.joda.collect.grid;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InvalidObjectException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
+import java.lang.reflect.Field;
+import java.util.List;
+import org.joda.collect.grid.Grid.Cell;
 import org.junit.Test;
 
 /**
@@ -55,6 +67,68 @@ public class TestSparseImmutableGrid extends AbstractTestImmutableGrid {
         assertEquals(2, test.columnCount());
         checkGrid(test, 0, 0, "Hello", 0, 1, "World");
         assertEquals("[1x2:(0,0)=Hello, (0,1)=World]", test.toString());
+    }
+
+    @Test
+    public void test_deserialize_legacyUnsortedCells() throws Exception {
+        SparseImmutableGrid<String> grid = new SparseImmutableGrid<>(2, 3, List.of(
+                ImmutableCell.of(0, 0, "first"),
+                ImmutableCell.of(0, 2, "middle"),
+                ImmutableCell.of(1, 2, "last")));
+        Field cellsField = SparseImmutableGrid.class.getDeclaredField("cells");
+        cellsField.setAccessible(true);
+        Cell<?>[] cells = (Cell<?>[]) cellsField.get(grid);
+        Cell<?> first = cells[0];
+        cells[0] = cells[2];
+        cells[2] = first;
+        Field keysField = SparseImmutableGrid.class.getDeclaredField("keys");
+        keysField.setAccessible(true);
+        long[] keys = (long[]) keysField.get(grid);
+        long firstKey = keys[0];
+        keys[0] = keys[2];
+        keys[2] = firstKey;
+
+        ImmutableGrid<?> copy = (ImmutableGrid<?>) deserialize(serialize(grid));
+        assertEquals("first", copy.get(0, 0));
+        assertEquals("middle", copy.get(0, 2));
+        assertEquals("last", copy.get(1, 2));
+        assertTrue(copy.contains(0, 0));
+        assertFalse(copy.contains(1, 1));
+        assertEquals(List.of(ImmutableCell.of(0, 0, "first"),
+                ImmutableCell.of(0, 2, "middle"), ImmutableCell.of(1, 2, "last")),
+                List.copyOf(copy.cells()));
+    }
+
+    @Test
+    public void test_deserialize_rejectsInvalidCells() throws Exception {
+        SparseImmutableGrid<String> grid = new SparseImmutableGrid<>(2, 3, List.of(
+                ImmutableCell.of(0, 0, "first"), ImmutableCell.of(1, 2, "last")));
+        Field cellsField = SparseImmutableGrid.class.getDeclaredField("cells");
+        cellsField.setAccessible(true);
+        Cell<?>[] cells = (Cell<?>[]) cellsField.get(grid);
+        cells[1] = ImmutableCell.of(0, 0, "duplicate");
+        byte[] duplicate = serialize(grid);
+        assertThrows(InvalidObjectException.class, () -> deserialize(duplicate));
+        cells[1] = new ImmutableCell<>(-1, 0, "invalid");
+        byte[] invalid = serialize(grid);
+        assertThrows(InvalidObjectException.class, () -> deserialize(invalid));
+        cells[1] = new ImmutableCell<>(1, 2, null);
+        byte[] nullValue = serialize(grid);
+        assertThrows(InvalidObjectException.class, () -> deserialize(nullValue));
+    }
+
+    private static byte[] serialize(Object object) throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ObjectOutputStream output = new ObjectOutputStream(bytes)) {
+            output.writeObject(object);
+        }
+        return bytes.toByteArray();
+    }
+
+    private static Object deserialize(byte[] bytes) throws IOException, ClassNotFoundException {
+        try (ObjectInputStream input = new ObjectInputStream(new ByteArrayInputStream(bytes))) {
+            return input.readObject();
+        }
     }
 
     //-----------------------------------------------------------------------

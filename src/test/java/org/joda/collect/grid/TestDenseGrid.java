@@ -16,7 +16,6 @@
 package org.joda.collect.grid;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.fail;
 
@@ -170,20 +169,6 @@ public class TestDenseGrid extends AbstractTestMutableGrid {
         assertEquals(true, it.hasNext());
         assertEquals("added", it.next().getValue());
         assertEquals(false, it.hasNext());
-    }
-
-    @Test
-    public void test_cells_iterator_reuses_initialized_cell() {
-        DenseGrid<String> test = DenseGrid.create(1, 3);
-        test.put(0, 0, "first");
-        test.put(0, 2, "second");
-        Iterator<Cell<String>> it = test.cells().iterator();
-        Cell<String> cell = it.next();
-        assertEquals(0, cell.getColumn());
-        assertEquals("first", cell.getValue());
-        assertSame(cell, it.next());
-        assertEquals(2, cell.getColumn());
-        assertEquals("second", cell.getValue());
     }
 
     //-----------------------------------------------------------------------

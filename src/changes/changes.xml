@@ -27,6 +27,21 @@
       <action dev="jodastephen" type="fix">
         Fix rectangular dense grid rows and prevent grid capacity overflow.
       </action>
+      <action dev="jodastephen" type="fix">
+        Fix sparse cell-set retainAll value matching and sparse immutable grid deserialization.
+      </action>
+      <action dev="jodastephen" type="fix">
+        Fix dense grid cell iteration to return immutable cells that can be safely collected.
+      </action>
+      <action dev="jodastephen" type="fix">
+        Fix dense cell-set contains, removeAll and retainAll value matching.
+      </action>
+      <action dev="jodastephen" type="fix">
+        Fix dense grid putAll to validate all cells before changing the grid.
+      </action>
+      <action dev="jodastephen" type="fix">
+        Fix SparseGrid to allow values to be replaced during iteration.
+      </action>
     </release>
     <release version="2.0.0" date="2024-10-06" description="v2.0.0">
       <action dev="jodastephen" type="add">

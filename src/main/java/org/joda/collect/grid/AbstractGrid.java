@@ -20,7 +20,11 @@ import com.google.common.collect.ImmutableCollection;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableList.Builder;
 import java.util.AbstractList;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -219,10 +223,47 @@ abstract class AbstractGrid<V> implements Grid<V> {
     }
 
     //-----------------------------------------------------------------------
-    Cell<V> finder(int row, int column) {
-        @SuppressWarnings({"unchecked", "rawtypes"})
-        Cell<V> finder = new ImmutableCell(row, column, "");
-        return finder;
+    /**
+     * Copies and validates all the cells of another grid, ready to be put into this grid.
+     */
+    final List<ImmutableCell<V>> copyCells(Grid<? extends V> grid) {
+        //noinspection ConstantValue - validation
+        if (grid == null) {
+            throw new IllegalArgumentException("Grid must not be null");
+        }
+        List<ImmutableCell<V>> copies = new ArrayList<>();
+        for (Cell<? extends V> cell : grid.cells()) {
+            ImmutableCell<V> copy = ImmutableCell.copyOf(cell);
+            if (!exists(copy.getRow(), copy.getColumn())) {
+                throw new IndexOutOfBoundsException("Invalid row-column: " + copy.getRow() + "," + copy.getColumn());
+            }
+            //noinspection ConstantValue - validation
+            if (copy.getValue() == null) {
+                throw new IllegalArgumentException("Value must not be null");
+            }
+            copies.add(copy);
+        }
+        return copies;
+    }
+
+    /**
+     * Copies the cells of a collection that could be present in this grid.
+     */
+    final Set<Cell<?>> snapshotCells(Collection<?> collection) {
+        // The source may be a live view or reuse its iterator's cell.
+        Set<Cell<?>> candidates = new HashSet<>();
+        for (Object element : collection) {
+            if (element instanceof Cell<?> cell) {
+                int row = cell.getRow();
+                int column = cell.getColumn();
+                Object value = cell.getValue();
+                //noinspection ConstantValue - defensive
+                if (exists(row, column) && value != null) {
+                    candidates.add(ImmutableCell.of(row, column, value));
+                }
+            }
+        }
+        return candidates;
     }
 
     //-----------------------------------------------------------------------

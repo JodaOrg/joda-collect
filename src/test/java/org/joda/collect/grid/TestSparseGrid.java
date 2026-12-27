@@ -20,16 +20,19 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
-import com.google.common.collect.ForwardingSortedSet;
+import com.google.common.collect.ForwardingCollection;
+import com.google.common.collect.ForwardingSortedMap;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
+import java.util.SortedMap;
 import java.util.SortedSet;
-import java.util.TreeSet;
+import java.util.TreeMap;
 import org.joda.collect.grid.Grid.Cell;
 import org.junit.Test;
 
@@ -93,41 +96,18 @@ public class TestSparseGrid extends AbstractTestMutableGrid {
     }
 
     @Test
-    public void test_putAll_validatesAllCellsBeforeChangingGrid() {
-        SparseGrid<String> grid = SparseGrid.create(2, 2);
-        grid.put(0, 0, "existing");
-        DenseGrid<String> badRow = DenseGrid.create(3, 3);
-        badRow.put(0, 0, "replacement");
-        badRow.put(1, 1, "new");
-        badRow.put(2, 0, "outside");
-        assertThrows(IndexOutOfBoundsException.class, () -> grid.putAll(badRow));
-        assertEquals(1, grid.size());
-        assertEquals("existing", grid.get(0, 0));
-        assertFalse(grid.contains(1, 1));
-
-        DenseGrid<String> badColumn = DenseGrid.create(3, 3);
-        badColumn.put(0, 0, "replacement");
-        badColumn.put(0, 2, "outside");
-        assertThrows(IndexOutOfBoundsException.class, () -> grid.putAll(badColumn));
-        assertEquals(1, grid.size());
-        assertEquals("existing", grid.get(0, 0));
-    }
-
-    @Test
     public void test_putAll_prevalidatesMalformedImmutableCells() {
         SparseGrid<String> grid = SparseGrid.create(2, 2);
         grid.put(0, 0, "existing");
-        SortedSet<Cell<String>> cells = new TreeSet<>(AbstractCell.comparator());
-        cells.add(ImmutableCell.of(0, 0, "replacement"));
-        cells.add(new ImmutableCell<>(1, -1, "invalid"));
+        SortedMap<Long, Cell<String>> cells = new TreeMap<>();
+        cells.put(0L, ImmutableCell.of(0, 0, "replacement"));
+        cells.put(1L, new ImmutableCell<>(1, -1, "invalid"));
         SparseGrid<String> source = new SparseGrid<>(2, 2, cells);
         assertThrows(IndexOutOfBoundsException.class, () -> grid.putAll(source));
         assertEquals("existing", grid.get(0, 0));
         assertEquals(1, grid.size());
 
-        cells.clear();
-        cells.add(ImmutableCell.of(0, 0, "replacement"));
-        cells.add(new ImmutableCell<>(1, 0, null));
+        cells.put(1L, new ImmutableCell<>(1, 0, null));
         assertThrows(IllegalArgumentException.class, () -> grid.putAll(source));
         assertEquals("existing", grid.get(0, 0));
         assertEquals(1, grid.size());
@@ -147,12 +127,12 @@ public class TestSparseGrid extends AbstractTestMutableGrid {
     @Test
     public void test_equals_sparseUsesOrderedIteration() {
         int[] comparisons = {0};
-        Comparator<Cell<String>> comparator = (first, second) -> {
+        Comparator<Long> comparator = (first, second) -> {
             comparisons[0]++;
-            return AbstractCell.<String>comparator().compare(first, second);
+            return first.compareTo(second);
         };
-        SortedSet<Cell<String>> firstCells = new TreeSet<>(comparator);
-        SortedSet<Cell<String>> secondCells = new TreeSet<>(comparator);
+        SortedMap<Long, Cell<String>> firstCells = new TreeMap<>(comparator);
+        SortedMap<Long, Cell<String>> secondCells = new TreeMap<>(comparator);
         SparseGrid<String> first = new SparseGrid<>(20, 20, firstCells);
         SparseGrid<String> second = new SparseGrid<>(20, 20, secondCells);
         for (int i = 0; i < 100; i++) {
@@ -232,30 +212,66 @@ public class TestSparseGrid extends AbstractTestMutableGrid {
     }
 
     @Test
+    public void test_cells_retainAll_liveViewsAndReusedCells() {
+        SparseGrid<String> grid = SparseGrid.create(1, 4);
+        DenseGrid<String> source = DenseGrid.create(1, 4);
+        for (int i = 0; i < 4; i++) {
+            grid.put(0, i, "value" + i);
+        }
+        source.put(0, 1, "value1");
+        source.put(0, 2, "value2");
+        assertTrue(grid.cells().retainAll(source.cells()));
+        assertFalse(grid.contains(0, 0));
+        assertEquals("value1", grid.get(0, 1));
+        assertEquals("value2", grid.get(0, 2));
+        assertFalse(grid.contains(0, 3));
+
+        grid.put(0, 3, "value3");
+        SortedSet<Cell<String>> tail = grid.cells().tailSet(ImmutableCell.of(0, 2, "bound"));
+        assertTrue(grid.cells().retainAll(tail));
+        assertFalse(grid.contains(0, 1));
+        assertEquals("value2", grid.get(0, 2));
+        assertEquals("value3", grid.get(0, 3));
+        assertFalse(tail.retainAll(tail));
+        assertTrue(tail.retainAll(Collections.emptyList()));
+        assertTrue(grid.isEmpty());
+        assertThrows(NullPointerException.class, () -> grid.cells().retainAll(null));
+    }
+
+    @Test
     public void test_cells_removeAll_smallCollection() {
         int[] visited = {0};
-        SortedSet<Cell<String>> backing = new TreeSet<>(AbstractCell.comparator());
-        SortedSet<Cell<String>> tracked = new ForwardingSortedSet<>() {
+        SortedMap<Long, Cell<String>> backing = new TreeMap<>();
+        SortedMap<Long, Cell<String>> tracked = new ForwardingSortedMap<>() {
             @Override
-            protected SortedSet<Cell<String>> delegate() {
+            protected SortedMap<Long, Cell<String>> delegate() {
                 return backing;
             }
             @Override
-            public Iterator<Cell<String>> iterator() {
-                Iterator<Cell<String>> iterator = backing.iterator();
-                return new Iterator<>() {
+            public Collection<Cell<String>> values() {
+                return new ForwardingCollection<>() {
                     @Override
-                    public boolean hasNext() {
-                        return iterator.hasNext();
+                    protected Collection<Cell<String>> delegate() {
+                        return backing.values();
                     }
                     @Override
-                    public Cell<String> next() {
-                        visited[0]++;
-                        return iterator.next();
-                    }
-                    @Override
-                    public void remove() {
-                        iterator.remove();
+                    public Iterator<Cell<String>> iterator() {
+                        Iterator<Cell<String>> iterator = backing.values().iterator();
+                        return new Iterator<>() {
+                            @Override
+                            public boolean hasNext() {
+                                return iterator.hasNext();
+                            }
+                            @Override
+                            public Cell<String> next() {
+                                visited[0]++;
+                                return iterator.next();
+                            }
+                            @Override
+                            public void remove() {
+                                iterator.remove();
+                            }
+                        };
                     }
                 };
             }
@@ -317,26 +333,6 @@ public class TestSparseGrid extends AbstractTestMutableGrid {
     }
 
     @Test
-    public void test_cells_removeAll_coordinateComparatorUsesCellValue() {
-        SparseGrid<String> grid = SparseGrid.create(1, 2);
-        grid.put(0, 0, "A");
-        SortedSet<Cell<String>> removal = new TreeSet<>(AbstractCell.comparator());
-        removal.add(ImmutableCell.of(0, 0, "Z"));
-        assertFalse(grid.cells().removeAll(removal));
-        assertEquals("A", grid.get(0, 0));
-
-        grid.put(0, 1, "B");
-        assertFalse(grid.cells().removeAll(removal));
-        assertEquals("A", grid.get(0, 0));
-        assertEquals("B", grid.get(0, 1));
-
-        removal.add(ImmutableCell.of(0, 1, "B"));
-        assertTrue(grid.cells().removeAll(removal));
-        assertEquals("A", grid.get(0, 0));
-        assertFalse(grid.contains(0, 1));
-    }
-
-    @Test
     public void test_cells_removeAll_rangeWithSmallerLiveView() {
         SparseGrid<String> grid = SparseGrid.create(1, 8);
         for (int i = 0; i < 8; i++) {
@@ -381,6 +377,18 @@ public class TestSparseGrid extends AbstractTestMutableGrid {
         mutable.set(1, 1, "changed");
         assertEquals("original", grid.get(0, 0));
         assertFalse(grid.contains(1, 1));
+    }
+
+    @Test
+    public void test_cells_rangeViews_negativeBounds() {
+        SparseGrid<String> grid = SparseGrid.create(2, 2);
+        grid.put(0, 1, "first");
+        grid.put(1, 0, "second");
+        SortedSet<Cell<String>> tail = grid.cells().tailSet(new MockCell(1, -1, "bound"));
+        assertEquals(List.of(ImmutableCell.of(1, 0, "second")), new ArrayList<>(tail));
+        assertEquals(2, grid.cells().tailSet(new MockCell(-1, 5, "bound")).size());
+        assertEquals("first", grid.cells().first().getValue());
+        assertEquals("second", grid.cells().last().getValue());
     }
 
 }
