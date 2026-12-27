@@ -29,6 +29,7 @@ jobs:
         java-version: 21
         distribution: 'temurin'
         problem-matcher: true
+        cache: 'maven'  # do not add to release.yml or website.yml, a poisoned cache could expose their secrets
 
     - name: Maven version
       run: |
