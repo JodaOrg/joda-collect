@@ -242,6 +242,9 @@ public class TestSparseGrid extends AbstractTestMutableGrid {
     public void test_cells_removeAll_smallCollection() {
         int[] visited = {0};
         SortedMap<Long, Cell<String>> backing = new TreeMap<>();
+        for (int i = 0; i < 100; i++) {
+            backing.put(Integer.toUnsignedLong(i ^ Integer.MIN_VALUE), ImmutableCell.of(0, i, "value" + i));
+        }
         SortedMap<Long, Cell<String>> tracked = new ForwardingSortedMap<>() {
             @Override
             protected SortedMap<Long, Cell<String>> delegate() {
@@ -277,9 +280,6 @@ public class TestSparseGrid extends AbstractTestMutableGrid {
             }
         };
         SparseGrid<String> grid = new SparseGrid<>(1, 100, tracked);
-        for (int i = 0; i < 100; i++) {
-            grid.put(0, i, "value" + i);
-        }
         assertFalse(grid.cells().removeAll(Collections.emptyList()));
         assertEquals(0, visited[0]);
         assertTrue(grid.cells().removeAll(List.of(ImmutableCell.of(0, 40, "value40"))));
