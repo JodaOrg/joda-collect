@@ -7,25 +7,27 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read  # all pushes authenticate with PERSONAL_GITHUB_TOKEN, not GITHUB_TOKEN
+  contents: read  # all pushes authenticate with GH_WRITE_TOKEN, not GITHUB_TOKEN
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    environment: release
     steps:
     - name: Checkout
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
-        # a PAT is required because pushes authenticated with GITHUB_TOKEN do not trigger
-        # workflows, and the websiterelease tag pushed below must start the Website workflow
-        token: ${{ secrets.PERSONAL_GITHUB_TOKEN }}
         ref: "main"
         fetch-tags: true
+        persist-credentials: false
 
     - name: Setup git
       run: |
         git config --global user.name "Stephen Colebourne (CI)"
         git config --global user.email "scolebourne@joda.org"
+        # only steps that define PUSH_TOKEN can push, the token itself is never written to disk
+        git config --global credential.https://github.com.helper \
+          '!f() { echo "username=x-access-token"; echo "password=$PUSH_TOKEN"; }; f'
 
     - name: Set up JDK
       uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -57,11 +59,16 @@ jobs:
         MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
         MAVEN_GPG_PASSPHRASE: ${{ secrets.RELEASES_GPG_PASSPHRASE }}
         MAVEN_GPG_KEY: ${{ secrets.RELEASES_GPG_PRIVATE_KEY }}
-        GITHUB_TOKEN: ${{ secrets.PERSONAL_GITHUB_TOKEN }}
+        GITHUB_TOKEN: ${{ secrets.GH_WRITE_TOKEN }}
+        PUSH_TOKEN: ${{ secrets.GH_WRITE_TOKEN }}
       run: |
         mvn release:clean release:prepare release:perform
 
     - name: Update website
+      env:
+        # a PAT is required because pushes authenticated with GITHUB_TOKEN do not trigger
+        # workflows, and the websiterelease tag must start the Website workflow
+        PUSH_TOKEN: ${{ secrets.GH_WRITE_TOKEN }}
       run: |
         git tag websiterelease
         git push origin websiterelease
@@ -69,7 +76,7 @@ jobs:
     - name: Delete release tag
       if: always() && startsWith(github.ref, 'refs/tags/')
       env:
-        GH_TOKEN: ${{ secrets.PERSONAL_GITHUB_TOKEN }}
+        GH_TOKEN: ${{ secrets.GH_WRITE_TOKEN }}
       run: |
         gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$GITHUB_REF_NAME" \
           || echo "::warning::failed to delete tag $GITHUB_REF_NAME"

@@ -7,11 +7,12 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read  # only the initial checkout uses GITHUB_TOKEN, all pushes use PERSONAL_GITHUB_TOKEN
+  contents: read  # only the initial checkout uses GITHUB_TOKEN, all pushes use GH_WRITE_TOKEN
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    environment: website
     steps:
     - name: Checkout
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -52,7 +53,7 @@ jobs:
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         # a PAT is required because GITHUB_TOKEN only grants access to this repository, not jodaorg.github.io
-        token: ${{ secrets.PERSONAL_GITHUB_TOKEN }}
+        token: ${{ secrets.GH_WRITE_TOKEN }}
         repository: JodaOrg/jodaorg.github.io
         path: target/jodaorg.github.io
         ref: "main"
@@ -74,7 +75,7 @@ jobs:
     - name: Delete website tag
       if: always() && startsWith(github.ref, 'refs/tags/')
       env:
-        GH_TOKEN: ${{ secrets.PERSONAL_GITHUB_TOKEN }}
+        GH_TOKEN: ${{ secrets.GH_WRITE_TOKEN }}
       run: |
         gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$GITHUB_REF_NAME" \
           || echo "::warning::failed to delete tag $GITHUB_REF_NAME"
