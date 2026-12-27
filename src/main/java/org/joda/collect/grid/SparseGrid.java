@@ -15,6 +15,10 @@
  */
 package org.joda.collect.grid;
 
+import java.io.IOException;
+import java.io.InvalidObjectException;
+import java.io.ObjectInputStream;
+import java.io.ObjectStreamField;
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.AbstractSet;
@@ -42,6 +46,13 @@ public final class SparseGrid<V> extends AbstractGrid<V> implements Serializable
     /** Serialization version. */
     @Serial
     private static final long serialVersionUID = 1L;
+    /** Serialized fields, where unshared prevents the stream retaining a reference to the mutable content. */
+    @Serial
+    private static final ObjectStreamField[] serialPersistentFields = {
+            new ObjectStreamField("rowCount", int.class),
+            new ObjectStreamField("columnCount", int.class),
+            new ObjectStreamField("cells", SortedMap.class, true)
+    };
 
     /**
      * The row count.
@@ -95,6 +106,27 @@ public final class SparseGrid<V> extends AbstractGrid<V> implements Serializable
         this.rowCount = rowCount;
         this.columnCount = columnCount;
         this.cells = data;
+    }
+
+    @Serial
+    private void readObject(ObjectInputStream input) throws IOException, ClassNotFoundException {
+        input.defaultReadObject();
+        validateStreamCounts(rowCount, columnCount);
+        if (cells == null || cells.getClass() != TreeMap.class || cells.comparator() != null || cells.size() < 0) {
+            throw new InvalidObjectException("Invalid sparse grid cells");
+        }
+        long previous = -1;
+        for (Map.Entry<?, ?> entry : ((Map<?, ?>) cells).entrySet()) {
+            if (!(entry.getKey() instanceof Long key) ||
+                    !(entry.getValue() instanceof ImmutableCell<?> cell) ||
+                    !exists(cell.getRow(), cell.getColumn()) ||
+                    cell.getValue() == null ||
+                    key != key(cell) ||
+                    key <= previous) {
+                throw new InvalidObjectException("Invalid sparse grid cell");
+            }
+            previous = key;
+        }
     }
 
     private static long key(Cell<?> cell) {

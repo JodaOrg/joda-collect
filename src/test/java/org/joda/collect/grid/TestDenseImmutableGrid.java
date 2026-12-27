@@ -21,6 +21,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
+import java.io.InvalidObjectException;
 import java.util.Arrays;
 import org.junit.Test;
 
@@ -82,6 +83,27 @@ public class TestDenseImmutableGrid extends AbstractTestImmutableGrid {
     public void test_create_capacityOverflow() {
         SparseGrid<String> source = SparseGrid.create(65536, 65536);
         assertThrows(IllegalArgumentException.class, () -> DenseImmutableGrid.create(source));
+    }
+
+    @Test
+    public void test_deserialize_validates() throws Exception {
+        assertArrayNotShared(createForStream(), "values");
+        assertInvalidStream("size", 4);
+        assertInvalidStream("columnCount", 0);
+        assertInvalidStream("rowCount", -2);
+        assertInvalidStream("values", new Object[] {"a", "b", "c"});
+        assertInvalidStream("values", new String[] {"a", "b", "c", null});
+        assertInvalidStream("values", null);
+    }
+
+    private static Grid<String> createForStream() {
+        return ImmutableGrid.copyOf(DenseGrid.create(new String[][] {{"a", "b"}, {"c", null}}));
+    }
+
+    private static void assertInvalidStream(String fieldName, Object value) throws Exception {
+        Grid<String> grid = createForStream();
+        setField(grid, fieldName, value);
+        assertThrows(InvalidObjectException.class, () -> serializeDeserialize(grid));
     }
 
     //-----------------------------------------------------------------------

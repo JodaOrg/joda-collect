@@ -17,6 +17,9 @@ package org.joda.collect.grid;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
+import java.io.IOException;
+import java.io.InvalidObjectException;
+import java.io.ObjectInputStream;
 import java.io.Serial;
 import java.io.Serializable;
 import org.jspecify.annotations.Nullable;
@@ -64,6 +67,16 @@ final class SingletonGrid<V> extends ImmutableGrid<V> implements Serializable {
         this.rowCount = rowCount;
         this.columnCount = columnCount;
         this.cell = ImmutableCell.of(row, column, value).validateCounts(rowCount, columnCount);
+    }
+
+    @Serial
+    private void readObject(ObjectInputStream input) throws IOException, ClassNotFoundException {
+        input.defaultReadObject();
+        validateStreamCounts(rowCount, columnCount);
+        //noinspection ConstantValue - validation
+        if (cell == null || !exists(cell.getRow(), cell.getColumn()) || cell.getValue() == null) {
+            throw new InvalidObjectException("Invalid singleton grid cell");
+        }
     }
 
     //-----------------------------------------------------------------------

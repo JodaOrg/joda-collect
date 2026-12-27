@@ -19,6 +19,9 @@ import com.google.common.base.Objects;
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableCollection;
 import com.google.common.collect.ImmutableList;
+import java.io.IOException;
+import java.io.ObjectInputStream;
+import java.io.ObjectStreamField;
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.AbstractList;
@@ -44,6 +47,14 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
     /** Serialization version. */
     @Serial
     private static final long serialVersionUID = 1L;
+    /** Serialized fields, where unshared prevents the stream retaining a reference to the mutable content. */
+    @Serial
+    private static final ObjectStreamField[] serialPersistentFields = {
+            new ObjectStreamField("rowCount", int.class),
+            new ObjectStreamField("columnCount", int.class),
+            new ObjectStreamField("size", int.class),
+            new ObjectStreamField("values", Object[].class, true)
+    };
 
     /**
      * The number of rows.
@@ -154,6 +165,12 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
         this.columnCount = grid.columnCount();
         this.size = grid.size();
         this.values = grid.valuesArray();
+    }
+
+    @Serial
+    private void readObject(ObjectInputStream input) throws IOException, ClassNotFoundException {
+        input.defaultReadObject();
+        validateDenseStream(rowCount, columnCount, size, values);
     }
 
     //-----------------------------------------------------------------------

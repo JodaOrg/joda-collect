@@ -16,7 +16,9 @@
 package org.joda.collect.grid;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
 
+import java.io.InvalidObjectException;
 import org.joda.collect.grid.Grid.Cell;
 import org.junit.Test;
 
@@ -94,6 +96,17 @@ public class TestImmutableCell {
         assertEquals(false, test.equals(""));
         
         assertEquals("Hello".hashCode() ^ 1 ^ Integer.rotateLeft(2, 16), test.hashCode());
+    }
+
+    //-----------------------------------------------------------------------
+    @Test
+    public void test_deserialize_validates() throws Exception {
+        ImmutableCell<String> cell = ImmutableCell.of(1, 2, "value");
+        assertEquals(cell, AbstractTestGrid.serializeDeserialize(cell));
+        for (Object invalid : new Object[] {
+                new ImmutableCell<>(-1, 0, "a"), new ImmutableCell<>(0, -1, "a"), new ImmutableCell<String>(0, 0, null)}) {
+            assertThrows(InvalidObjectException.class, () -> AbstractTestGrid.serializeDeserialize(invalid));
+        }
     }
 
 }

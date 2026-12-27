@@ -19,6 +19,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.fail;
 
+import java.io.InvalidObjectException;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
@@ -169,6 +170,27 @@ public class TestDenseGrid extends AbstractTestMutableGrid {
         assertEquals(true, it.hasNext());
         assertEquals("added", it.next().getValue());
         assertEquals(false, it.hasNext());
+    }
+
+    @Test
+    public void test_deserialize_validates() throws Exception {
+        assertArrayNotShared(createForStream(), "values");
+        assertInvalidStream("size", 4);
+        assertInvalidStream("columnCount", 0);
+        assertInvalidStream("rowCount", -2);
+        assertInvalidStream("values", new Object[] {"a", "b", "c"});
+        assertInvalidStream("values", new String[] {"a", "b", "c", null});
+        assertInvalidStream("values", null);
+    }
+
+    private static Grid<String> createForStream() {
+        return DenseGrid.create(new String[][] {{"a", "b"}, {"c", null}});
+    }
+
+    private static void assertInvalidStream(String fieldName, Object value) throws Exception {
+        Grid<String> grid = createForStream();
+        setField(grid, fieldName, value);
+        assertThrows(InvalidObjectException.class, () -> serializeDeserialize(grid));
     }
 
     //-----------------------------------------------------------------------

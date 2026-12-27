@@ -22,6 +22,8 @@ import static org.junit.Assert.assertTrue;
 
 import com.google.common.collect.ForwardingCollection;
 import com.google.common.collect.ForwardingSortedMap;
+import java.io.InvalidObjectException;
+import java.lang.reflect.Field;
 import java.util.AbstractCollection;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -414,6 +416,31 @@ public class TestSparseGrid extends AbstractTestMutableGrid {
         assertEquals(2, grid.cells().tailSet(new MockCell(-1, 5, "bound")).size());
         assertEquals("first", grid.cells().first().getValue());
         assertEquals("second", grid.cells().last().getValue());
+    }
+
+    @Test
+    public void test_deserialize_rejectsInvalidCells() throws Exception {
+        SparseGrid<String> grid = SparseGrid.create(2, 2);
+        grid.put(0, 0, "first");
+        Field field = SparseGrid.class.getDeclaredField("cells");
+        field.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        SortedMap<Long, Cell<String>> cells = (SortedMap<Long, Cell<String>>) field.get(grid);
+        Long key = cells.firstKey();
+        cells.put(key, ImmutableCell.of(0, 1, "wrong key"));
+        assertThrows(InvalidObjectException.class, () -> serializeDeserialize(grid));
+        cells.put(key, new MutableCell<>(0, 0, "mutable"));
+        assertThrows(InvalidObjectException.class, () -> serializeDeserialize(grid));
+        assertThrows(InvalidObjectException.class, () -> serializeDeserialize(
+                new SparseGrid<>(2, 2, new TreeMap<>(Comparator.<Long>naturalOrder()))));
+    }
+
+    @Test
+    public void test_deserialize_rejectsNegativeSize() throws Exception {
+        byte[] bytes = serialize(SparseGrid.create(2, 2));
+        // the stream ends with the four byte map size followed by an end marker
+        bytes[bytes.length - 5] = (byte) 0xFF;
+        assertThrows(InvalidObjectException.class, () -> deserialize(bytes));
     }
 
 }

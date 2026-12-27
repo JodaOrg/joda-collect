@@ -42,6 +42,12 @@
       <action dev="jodastephen" type="fix">
         Fix SparseGrid to allow values to be replaced during iteration.
       </action>
+      <action dev="jodastephen" type="fix">
+        Fix SparseGrid serialization.
+      </action>
+      <action dev="jodastephen" type="fix">
+        Validate grids and cells when deserializing.
+      </action>
     </release>
     <release version="2.0.0" date="2024-10-06" description="v2.0.0">
       <action dev="jodastephen" type="add">

@@ -16,7 +16,9 @@
 package org.joda.collect.grid;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
 
+import java.io.InvalidObjectException;
 import org.junit.Test;
 
 /**
@@ -151,6 +153,18 @@ public class TestSingletonGrid extends AbstractTestGrid {
 
     private ImmutableGrid<String> create() {
         return ImmutableGrid.of(2, 3, 0, 1, "Hello");
+    }
+
+    //-----------------------------------------------------------------------
+    @Test
+    public void test_deserialize_validates() throws Exception {
+        ImmutableGrid<String> grid = ImmutableGrid.of(2, 2, 1, 1, "value");
+        assertEquals(grid, serializeDeserialize(grid));
+        setField(grid, "rowCount", 1);
+        assertThrows(InvalidObjectException.class, () -> serializeDeserialize(grid));
+        setField(grid, "rowCount", 2);
+        setField(grid, "cell", null);
+        assertThrows(InvalidObjectException.class, () -> serializeDeserialize(grid));
     }
 
 }
