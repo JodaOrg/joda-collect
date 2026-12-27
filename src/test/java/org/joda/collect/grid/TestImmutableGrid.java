@@ -55,6 +55,25 @@ public class TestImmutableGrid extends AbstractTestGrid {
     }
 
     @Test
+    public void test_copyOf_Grid_largeCapacity() {
+        for (int[] dimensions : new int[][] {{65536, 65536}, {65536, 65537}, {50000, 50000}}) {
+            int rows = dimensions[0];
+            int columns = dimensions[1];
+            SparseGrid<String> source = SparseGrid.create(rows, columns);
+            assertFalse(ImmutableGrid.copyOf(source).isFull());
+            source.put(0, 0, "first");
+            assertFalse(ImmutableGrid.copyOf(source).isFull());
+            source.put(rows - 1, columns - 1, "last");
+            ImmutableGrid<String> copy = ImmutableGrid.copyOf(source);
+            assertTrue(copy instanceof SparseImmutableGrid);
+            assertFalse(copy.isFull());
+            assertEquals(2, copy.size());
+            assertEquals("first", copy.get(0, 0));
+            assertEquals("last", copy.get(rows - 1, columns - 1));
+        }
+    }
+
+    @Test
     public void test_copyOf_Grid_size0() {
         SparseGrid<String> hash = SparseGrid.create(2, 3);
         ImmutableGrid<String> test = ImmutableGrid.copyOf(hash);

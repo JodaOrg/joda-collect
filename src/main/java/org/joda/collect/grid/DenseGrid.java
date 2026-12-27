@@ -69,6 +69,7 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
      * @param rowCount  the number of rows, zero or greater
      * @param columnCount  the number of rows, zero or greater
      * @return the mutable grid, not null
+     * @throws IllegalArgumentException if a count is negative or the grid is too large for dense storage
      */
     public static <V> DenseGrid<V> create(int rowCount, int columnCount) {
         return new DenseGrid<>(rowCount, columnCount);
@@ -138,10 +139,10 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
      */
     @SuppressWarnings("unchecked")
     private DenseGrid(int rowCount, int columnCount) {
-        validateCounts(rowCount, columnCount);
+        int capacity = denseCapacity(rowCount, columnCount);
         this.rowCount = rowCount;
         this.columnCount = columnCount;
-        this.values = (@Nullable V[]) new Object[rowCount * columnCount];
+        this.values = (@Nullable V[]) new Object[capacity];
     }
 
     /**
@@ -325,7 +326,7 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
     @Override
     public List<@Nullable V> row(int row) {
         Preconditions.checkElementIndex(row, rowCount(), "Row index");
-        int base = row * rowCount;
+        int base = row * columnCount;
         return new Inner<>(this, base, columnCount, 1);
     }
 
