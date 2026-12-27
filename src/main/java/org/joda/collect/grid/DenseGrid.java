@@ -141,7 +141,7 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
         validateCounts(rowCount, columnCount);
         this.rowCount = rowCount;
         this.columnCount = columnCount;
-        this.values = (V[]) new Object[rowCount * columnCount];
+        this.values = (@Nullable V[]) new Object[rowCount * columnCount];
     }
 
     /**
@@ -234,7 +234,7 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
         @Override
         public Iterator<Cell<V>> iterator() {
             return new Iterator<>() {
-                private MutableCell<V> cell;
+                private @Nullable MutableCell<V> cell;
                 private int current = -1;
 
                 @Override

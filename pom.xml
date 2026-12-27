@@ -106,6 +106,7 @@
               <instructions>
                 <Specification-Version>${project.version}</Specification-Version>
                 <Export-Package>${joda.osgi.packages}</Export-Package>
+                <Import-Package>org.jspecify.annotations;resolution:=optional,*</Import-Package>
                 <Require-Capability>${joda.osgi.require.capability}</Require-Capability>
               </instructions>
               <supportIncrementalBuild>true</supportIncrementalBuild>

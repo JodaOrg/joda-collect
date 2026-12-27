@@ -81,7 +81,7 @@ final class DenseImmutableGrid<V> extends ImmutableGrid<V> implements Serializab
         int rowCount = grid.rowCount();
         int columnCount = grid.columnCount();
         validateCounts(rowCount, columnCount);
-        V[] values = (V[]) new Object[rowCount * columnCount];
+        @Nullable V[] values = (@Nullable V[]) new Object[rowCount * columnCount];
         for (Cell<? extends V> cell : grid.cells()) {
             values[cell.getRow() * columnCount + cell.getColumn()] = cell.getValue();
         }
@@ -92,7 +92,7 @@ final class DenseImmutableGrid<V> extends ImmutableGrid<V> implements Serializab
     /**
      * Restricted constructor.
      */
-    private DenseImmutableGrid(int rowCount, int columnCount, int size, V[] values) {
+    private DenseImmutableGrid(int rowCount, int columnCount, int size, @Nullable V[] values) {
         validateCounts(rowCount, columnCount);
         this.rowCount = rowCount;
         this.columnCount = columnCount;
@@ -190,7 +190,7 @@ final class DenseImmutableGrid<V> extends ImmutableGrid<V> implements Serializab
         @Override
         public Iterator<Cell<V>> iterator() {
             return new Iterator<>() {
-                private MutableCell<V> cell;
+                private @Nullable MutableCell<V> cell;
                 private int count;
                 private int current = -1;
 
