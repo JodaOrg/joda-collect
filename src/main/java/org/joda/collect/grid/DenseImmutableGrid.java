@@ -82,10 +82,17 @@ final class DenseImmutableGrid<V> extends ImmutableGrid<V> implements Serializab
         int columnCount = grid.columnCount();
         validateCounts(rowCount, columnCount);
         @Nullable V[] values = (@Nullable V[]) new Object[rowCount * columnCount];
+        int size = 0;
         for (Cell<? extends V> cell : grid.cells()) {
-            values[cell.getRow() * columnCount + cell.getColumn()] = cell.getValue();
+            ImmutableCell<V> copy = ImmutableCell.<V>copyOf(cell).validateCounts(rowCount, columnCount);
+            int index = copy.getRow() * columnCount + copy.getColumn();
+            if (values[index] != null) {
+                throw new IllegalArgumentException("Duplicate row-column: " + copy.getRow() + "," + copy.getColumn());
+            }
+            values[index] = copy.getValue();
+            size++;
         }
-        return new DenseImmutableGrid<>(rowCount, columnCount, grid.size(), values);
+        return new DenseImmutableGrid<>(rowCount, columnCount, size, values);
     }
 
     //-----------------------------------------------------------------------
@@ -182,9 +189,17 @@ final class DenseImmutableGrid<V> extends ImmutableGrid<V> implements Serializab
         }
 
         @Override
-        public boolean contains(Object obj) {
+        public boolean contains(@Nullable Object obj) {
+            if (obj == null) {
+                return false;
+            }
             Cell<?> cell = (Cell<?>) obj;
             return Objects.equal(cell.getValue(), grid.get(cell.getRow(), cell.getColumn()));
+        }
+
+        @Override
+        public boolean remove(@Nullable Object obj) {
+            throw new UnsupportedOperationException("Immutable");
         }
 
         @Override
@@ -334,7 +349,10 @@ final class DenseImmutableGrid<V> extends ImmutableGrid<V> implements Serializab
     @Override
     public boolean equals(@Nullable Object obj) {
         return obj == this ||
-                (obj instanceof DenseImmutableGrid<?> other && Arrays.equals(values, other.values)) ||
+                (obj instanceof DenseImmutableGrid<?> other &&
+                        rowCount == other.rowCount &&
+                        columnCount == other.columnCount &&
+                        Arrays.equals(values, other.values)) ||
                 super.equals(obj);
     }
 

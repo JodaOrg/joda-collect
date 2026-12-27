@@ -137,7 +137,8 @@ public interface Grid<V> {
     /**
      * Checks if this grid equals another grid.
      * <p>
-     * Two grids are equal if they are the same size and contain the same set of cells.
+     * Two grids are equal if they have the same row and column counts and contain
+     * the same values at the same cells.
      *
      * @param obj  the object to compare to, null returns false
      * @return true if equal
@@ -210,6 +211,9 @@ public interface Grid<V> {
      * Gets the complete set of cells.
      * <p>
      * If the grid is mutable then cells may be added or removed from the set.
+     * Adding a cell at an occupied coordinate replaces the existing cell.
+     * The set does not contain null, and removing null from a mutable set has no effect.
+     * Removing null from an immutable set throws {@code UnsupportedOperationException}.
      * The cells are returned in order, looping around rows, then columns.
      * <p>
      * The cell returned from the set iterator may be a mutable {@code Cell}

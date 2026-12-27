@@ -17,6 +17,7 @@ package org.joda.collect.grid;
 
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 
 import java.util.Iterator;
@@ -104,6 +105,14 @@ public class TestDenseImmutableGrid extends AbstractTestImmutableGrid {
         assertEquals(false, test.equals(""));
         
         assertEquals(2 ^ Integer.rotateLeft(2, 16) ^ test.cells().hashCode(), test.hashCode());
+    }
+
+    @Test
+    public void test_equals_differentDimensions() {
+        ImmutableGrid<String> first = ImmutableGrid.copyOf(DenseGrid.create(2, 3));
+        ImmutableGrid<String> second = ImmutableGrid.copyOf(DenseGrid.create(3, 2));
+        assertFalse(first.equals(second));
+        assertFalse(second.equals(first));
     }
 
 }

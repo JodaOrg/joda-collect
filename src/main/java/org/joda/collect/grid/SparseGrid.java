@@ -18,8 +18,12 @@ package org.joda.collect.grid;
 import com.google.common.collect.ForwardingSortedSet;
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
@@ -123,22 +127,153 @@ public final class SparseGrid<V> extends AbstractGrid<V> implements Serializable
     }
 
     //-----------------------------------------------------------------------
+
+    /**
+     * Gets a live, row-then-column ordered view of the cells.
+     * <p>
+     * The ordering compares coordinates only and is inconsistent with cell equality.
+     * Adding a cell at an occupied coordinate replaces the previous cell.
+     *
+     * @return the ordered set of cells
+     */
     @Override
     public SortedSet<Cell<V>> cells() {
-        return new ForwardingSortedSet<>() {
-            @Override
-            protected SortedSet<Cell<V>> delegate() {
-                return cells;
+        return new Cells(cells);
+    }
+
+    // this ensures that cells().equals(cells()) works correctly by including the value in the comparison
+    // thus SortedSet is implemented for ordering only
+    private final class Cells extends ForwardingSortedSet<Cell<V>> {
+        private final SortedSet<Cell<V>> delegate;
+
+        private Cells(SortedSet<Cell<V>> delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        protected SortedSet<Cell<V>> delegate() {
+            return delegate;
+        }
+
+        @Override
+        public boolean add(Cell<V> element) {
+            ImmutableCell<V> copy = ImmutableCell.copyOf(element).validateCounts(rowCount, columnCount);
+            Cell<V> existing = SparseGrid.this.cell(copy.getRow(), copy.getColumn());
+            if (existing != null && delegate.contains(existing)) {
+                if (existing.equals(copy)) {
+                    return false;
+                }
+                delegate.remove(existing);
             }
-            @Override
-            public boolean add(Cell<V> element) {
-                return super.add(ImmutableCell.copyOf(element));
+            return delegate.add(copy);
+        }
+
+        @Override
+        public boolean addAll(Collection<? extends Cell<V>> collection) {
+            return standardAddAll(collection);
+        }
+
+        @Override
+        public boolean contains(@Nullable Object obj) {
+            if (obj == null) {
+                return false;
             }
-            @Override
-            public boolean addAll(Collection<? extends Cell<V>> collection) {
-                return super.standardAddAll(collection);
+            Cell<?> cell = (Cell<?>) obj;
+            Cell<V> existing = SparseGrid.this.cell(cell.getRow(), cell.getColumn());
+            return existing != null && existing.equals(cell) && delegate.contains(existing);
+        }
+
+        @Override
+        public boolean containsAll(Collection<?> collection) {
+            return standardContainsAll(collection);
+        }
+
+        @Override
+        public boolean remove(@Nullable Object obj) {
+            if (obj == null) {
+                return false;
             }
-        };
+            Cell<?> cell = (Cell<?>) obj;
+            Cell<V> existing = SparseGrid.this.cell(cell.getRow(), cell.getColumn());
+            return existing != null && existing.equals(cell) && delegate.remove(existing);
+        }
+
+        @Override
+        public boolean removeAll(Collection<?> collection) {
+            Objects.requireNonNull(collection);
+            if (collection.isEmpty() || isEmpty()) {
+                return false;
+            }
+            // Snapshot cells because the source may be a live view or reuse its iterator's cell.
+            Set<Cell<?>> candidates = new HashSet<>();
+            for (Object element : collection) {
+                if (element instanceof Cell<?> cell) {
+                    int row = cell.getRow();
+                    int column = cell.getColumn();
+                    Object value = cell.getValue();
+                    //noinspection ConstantValue - defensive
+                    if (exists(row, column) && value != null) {
+                        candidates.add(ImmutableCell.of(row, column, value));
+                    }
+                }
+            }
+            if (candidates.isEmpty()) {
+                return false;
+            }
+            boolean changed = false;
+            int remaining = candidates.size();
+            // probe to find which collection is the smallest
+            Iterator<Cell<V>> probe = iterator();
+            while (remaining > 0 && probe.hasNext()) {
+                probe.next();
+                remaining--;
+            }
+            if (remaining == 0 && probe.hasNext()) {
+                for (Cell<?> candidate : candidates) {
+                    changed |= remove(candidate);
+                }
+                return changed;
+            }
+            Iterator<Cell<V>> it = iterator();
+            while (it.hasNext()) {
+                if (candidates.contains(it.next())) {
+                    it.remove();
+                    changed = true;
+                }
+            }
+            return changed;
+        }
+
+        @Override
+        public boolean retainAll(Collection<?> collection) {
+            return standardRetainAll(collection);
+        }
+
+        @Override
+        @SuppressWarnings("EqualsDoesntCheckParameterClass")  // standardEquals covers this
+        public boolean equals(@Nullable Object obj) {
+            return standardEquals(obj);
+        }
+
+        @Override
+        public int hashCode() {
+            return standardHashCode();
+        }
+
+        @Override
+        public SortedSet<Cell<V>> headSet(Cell<V> toElement) {
+            return new Cells(delegate.headSet(toElement));
+        }
+
+        @Override
+        public SortedSet<Cell<V>> tailSet(Cell<V> fromElement) {
+            return new Cells(delegate.tailSet(fromElement));
+        }
+
+        @Override
+        public SortedSet<Cell<V>> subSet(Cell<V> fromElement, Cell<V> toElement) {
+            return new Cells(delegate.subSet(fromElement, toElement));
+        }
     }
 
     //-----------------------------------------------------------------------
@@ -157,14 +292,31 @@ public final class SparseGrid<V> extends AbstractGrid<V> implements Serializable
         cells.add(cell);
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * All source cells are validated before the grid is changed.
+     */
     @Override
     public void putAll(Grid<? extends V> grid) {
         //noinspection ConstantValue - validation
         if (grid == null) {
             throw new IllegalArgumentException("Grid must not be null");
         }
+        List<ImmutableCell<V>> copies = new ArrayList<>();
         for (Cell<? extends V> cell : grid.cells()) {
-            cells.add(ImmutableCell.copyOf(cell));
+            ImmutableCell<V> copy = ImmutableCell.copyOf(cell);
+            if (!exists(copy.getRow(), copy.getColumn())) {
+                throw new IndexOutOfBoundsException("Invalid row-column: " + copy.getRow() + "," + copy.getColumn());
+            }
+            //noinspection ConstantValue - validation
+            if (copy.getValue() == null) {
+                throw new IllegalArgumentException("Value must not be null");
+            }
+            copies.add(copy);
+        }
+        for (Cell<V> cell : copies) {
+            put(cell.getRow(), cell.getColumn(), cell.getValue());
         }
     }
 
@@ -182,6 +334,33 @@ public final class SparseGrid<V> extends AbstractGrid<V> implements Serializable
             }
         }
         return false;
+    }
+
+    //-----------------------------------------------------------------------
+    @Override
+    public boolean equals(@Nullable Object obj) {
+        if (obj == this) {
+            return true;
+        }
+        if (obj instanceof SparseGrid<?> other) {
+            if (rowCount != other.rowCount || columnCount != other.columnCount || size() != other.size()) {
+                return false;
+            }
+            Iterator<Cell<V>> first = cells.iterator();
+            Iterator<? extends Cell<?>> second = other.cells.iterator();
+            while (first.hasNext()) {
+                if (!first.next().equals(second.next())) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        return super.equals(obj);
+    }
+
+    @Override
+    public int hashCode() {
+        return super.hashCode();
     }
 
 }

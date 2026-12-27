@@ -16,6 +16,8 @@
 package org.joda.collect.grid;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import java.util.Arrays;
@@ -125,14 +127,61 @@ public abstract class AbstractTestMutableGrid extends AbstractTestGrid {
         Grid<String> test = create3x3();
         test.put(0, 0, "Hello");
         test.put(0, 1, "World");
-        assertEquals(true, test.equals(test));
-        assertEquals(true, test.equals(SparseGrid.create(test)));
-        assertEquals(true, test.equals(DenseGrid.create(test)));
-        assertEquals(true, test.equals(ImmutableGrid.copyOf(test)));
-        assertEquals(false, test.equals(null));
-        assertEquals(false, test.equals(""));
+        assertTrue(test.equals(test));
+        assertTrue(test.equals(SparseGrid.create(test)));
+        assertTrue(SparseGrid.create(test).equals(test));
+        assertEquals(test.hashCode(), SparseGrid.create(test).hashCode());
+        assertTrue(test.equals(DenseGrid.create(test)));
+        assertTrue(DenseGrid.create(test).equals(test));
+        assertEquals(test.hashCode(), DenseGrid.create(test).hashCode());
+        assertTrue(test.equals(ImmutableGrid.copyOf(test)));
+        assertTrue(ImmutableGrid.copyOf(test).equals(test));
+        assertEquals(test.hashCode(), ImmutableGrid.copyOf(test).hashCode());
+        Grid<String> differentValues = create3x3();
+        differentValues.put(0, 0, "Different");
+        differentValues.put(0, 1, "World");
+        assertFalse(test.equals(differentValues));
+        assertFalse(differentValues.equals(test));
+
+        Grid<String> sparseDifferentValues = SparseGrid.create(3, 3);
+        sparseDifferentValues.put(0, 0, "Different");
+        sparseDifferentValues.put(0, 1, "World");
+        Grid<String> denseDifferentValues = DenseGrid.create(3, 3);
+        denseDifferentValues.put(0, 0, "Hello");
+        denseDifferentValues.put(0, 1, "World");
+        assertFalse(sparseDifferentValues.equals(denseDifferentValues));
+        assertFalse(denseDifferentValues.equals(sparseDifferentValues));
+
+        assertFalse(test.equals(null));
+        assertFalse(test.equals(""));
         
         assertEquals(3 ^ Integer.rotateLeft(3, 16) ^ test.cells().hashCode(), test.hashCode());
+    }
+
+    @Test
+    public void test_equals_differentDimensions() {
+        Grid<String> first = create(2, 3);
+        first.put(0, 0, "value");
+        Grid<String> second = create(3, 2);
+        second.put(0, 0, "value");
+        assertFalse(first.equals(second));
+        assertFalse(second.equals(first));
+    }
+
+    @Test
+    public void test_cells_equals_respectsCellValue() {
+        SparseGrid<String> sparse = SparseGrid.create(2, 2);
+        sparse.put(0, 0, "first");
+        DenseGrid<String> equalDense = DenseGrid.create(2, 2);
+        equalDense.put(0, 0, "first");
+        DenseGrid<String> differentDense = DenseGrid.create(2, 2);
+        differentDense.put(0, 0, "different");
+
+        assertTrue(sparse.cells().equals(equalDense.cells()));
+        assertTrue(equalDense.cells().equals(sparse.cells()));
+        assertEquals(sparse.cells().hashCode(), equalDense.cells().hashCode());
+        assertFalse(sparse.cells().equals(differentDense.cells()));
+        assertFalse(differentDense.cells().equals(sparse.cells()));
     }
 
     //-----------------------------------------------------------------------
@@ -335,9 +384,10 @@ public abstract class AbstractTestMutableGrid extends AbstractTestGrid {
         Grid<String> test = create3x3();
         test.put(0, 0, "Hello");
         test.put(0, 1, "World");
-        assertEquals(true, test.cells().contains(ImmutableCell.of(0, 0, "Hello")));
-        assertEquals(true, test.cells().contains(ImmutableCell.of(0, 1, "World")));
-        assertEquals(false, test.cells().contains(ImmutableCell.of(1, 1, "")));
+        assertTrue(test.cells().contains(ImmutableCell.of(0, 0, "Hello")));
+        assertFalse(test.cells().contains(ImmutableCell.of(0, 0, "Wrong")));
+        assertTrue(test.cells().contains(ImmutableCell.of(0, 1, "World")));
+        assertFalse(test.cells().contains(ImmutableCell.of(1, 1, "")));
     }
 
     @SuppressWarnings("unlikely-arg-type")
@@ -349,12 +399,13 @@ public abstract class AbstractTestMutableGrid extends AbstractTestGrid {
         test.cells().contains("NonCell");
     }
 
-    @Test(expected = NullPointerException.class)
+    @Test
     public void test_cells_contains_null() {
         Grid<String> test = create3x3();
+        assertFalse(test.cells().contains(null));
         test.put(0, 0, "Hello");
         test.put(0, 1, "World");
-        test.cells().contains(null);
+        assertFalse(test.cells().contains(null));
     }
 
     //-----------------------------------------------------------------------
@@ -444,13 +495,14 @@ public abstract class AbstractTestMutableGrid extends AbstractTestGrid {
         Grid<String> test = create3x3();
         test.put(0, 0, "Hello");
         test.put(0, 1, "World");
-        test.cells().add(ImmutableCell.of(0, 1, "World"));
+        assertFalse(test.cells().add(ImmutableCell.of(0, 1, "World")));
+        assertTrue(test.cells().add(ImmutableCell.of(0, 1, "Replacement")));
         
         assertEquals(2, test.size());
-        assertEquals(true, test.contains(0, 0));
-        assertEquals(true, test.contains(0, 1));
+        assertTrue(test.contains(0, 0));
+        assertTrue(test.contains(0, 1));
         assertEquals("Hello", test.get(0, 0));
-        assertEquals("World", test.get(0, 1));
+        assertEquals("Replacement", test.get(0, 1));
         assertEquals(2, test.cells().size());
         assertEquals(2, test.values().size());
     }
@@ -533,11 +585,11 @@ public abstract class AbstractTestMutableGrid extends AbstractTestGrid {
         test.put(0, 0, "Hello");
         test.put(0, 1, "World");
         assertEquals(2, test.cells().size());
-        assertEquals(true, test.cells().remove(ImmutableCell.of(0, 1, "Rubbish")));
+        assertFalse(test.cells().remove(ImmutableCell.of(0, 1, "Rubbish")));
         
-        assertEquals(1, test.size());
+        assertEquals(2, test.size());
         assertEquals("Hello", test.get(0, 0));
-        assertEquals(null, test.get(0, 1));
+        assertEquals("World", test.get(0, 1));
     }
 
     @Test
@@ -562,12 +614,14 @@ public abstract class AbstractTestMutableGrid extends AbstractTestGrid {
         test.cells().remove("NonCell");
     }
 
-    @Test(expected = NullPointerException.class)
+    @Test
     public void test_cells_remove_null() {
         Grid<String> test = create3x3();
+        assertFalse(test.cells().remove(null));
         test.put(0, 0, "Hello");
         test.put(0, 1, "World");
-        test.cells().remove(null);
+        assertFalse(test.cells().remove(null));
+        assertEquals(2, test.size());
     }
 
     //-----------------------------------------------------------------------

@@ -15,6 +15,9 @@
  */
 package org.joda.collect.grid;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Immutable implementation of the {@code Grid} data structure.
  *
@@ -94,6 +97,8 @@ public abstract class ImmutableGrid<V> extends AbstractGrid<V> {
 
     /**
      * Obtains an immutable grid by copying a set of cells.
+     * <p>
+     * Cells may be supplied in any order, but must have distinct coordinates.
      *
      * @param <R> the type of the value
      * @param rowCount  the number of rows, zero or greater
@@ -101,43 +106,47 @@ public abstract class ImmutableGrid<V> extends AbstractGrid<V> {
      * @param cells  the cells to copy, not null
      * @return the immutable grid, not null
      * @throws IndexOutOfBoundsException if either index is less than zero
+     * @throws IllegalArgumentException if two cells have the same coordinates
      */
     public static <R> ImmutableGrid<R> copyOf(int rowCount, int columnCount, Iterable<? extends Cell<R>> cells) {
         //noinspection ConstantValue - validation
         if (cells == null) {
             throw new IllegalArgumentException("Cells must not be null");
         }
-        if (!cells.iterator().hasNext()) {
-            return new EmptyGrid<>(rowCount, columnCount);
-        }
-        return new SparseImmutableGrid<>(rowCount, columnCount, cells);
+        SparseImmutableGrid<R> copy = new SparseImmutableGrid<>(rowCount, columnCount, cells);
+        return copy.isEmpty() ? new EmptyGrid<>(rowCount, columnCount) : copy;
     }
 
     /**
      * Obtains an immutable grid by copying a set of cells, deriving the row and column count.
      * <p>
      * The row and column counts are calculated as the maximum row and column specified.
+     * Cells may be supplied in any order, but must have distinct coordinates.
      *
      * @param <R> the type of the value
      * @param cells  the cells to copy, not null
      * @return the immutable grid, not null
      * @throws IndexOutOfBoundsException if either index is less than zero
+     * @throws IllegalArgumentException if two cells have the same coordinates
      */
     public static <R> ImmutableGrid<R> copyOfDeriveCounts(Iterable<? extends Cell<R>> cells) {
         //noinspection ConstantValue - validation
         if (cells == null) {
             throw new IllegalArgumentException("Cells must not be null");
         }
-        if (!cells.iterator().hasNext()) {
-            return new EmptyGrid<>();
-        }
+        List<Cell<R>> copies = new ArrayList<>();
         int rowCount = 0;
         int columnCount = 0;
         for (Cell<R> cell : cells) {
-            rowCount = Math.max(rowCount, cell.getRow());
-            columnCount = Math.max(columnCount, cell.getColumn());
+            ImmutableCell<R> copy = ImmutableCell.copyOf(cell);
+            copies.add(copy);
+            rowCount = Math.max(rowCount, copy.getRow());
+            columnCount = Math.max(columnCount, copy.getColumn());
         }
-        return new SparseImmutableGrid<>(rowCount + 1, columnCount + 1, cells);
+        if (copies.isEmpty()) {
+            return new EmptyGrid<>();
+        }
+        return new SparseImmutableGrid<>(rowCount + 1, columnCount + 1, copies);
     }
 
     //-----------------------------------------------------------------------
@@ -151,6 +160,7 @@ public abstract class ImmutableGrid<V> extends AbstractGrid<V> {
      * @param grid  the grid to copy, not null
      * @return the immutable grid, not null
      * @throws IndexOutOfBoundsException if either index is less than zero
+     * @throws IllegalArgumentException if two cells have the same coordinates
      */
     public static <R> ImmutableGrid<R> copyOf(Grid<R> grid) {
         //noinspection ConstantValue - validation
