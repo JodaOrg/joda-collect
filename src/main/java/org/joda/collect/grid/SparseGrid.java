@@ -231,10 +231,9 @@ public final class SparseGrid<V> extends AbstractGrid<V> implements Serializable
 
         @Override
         public boolean contains(@Nullable Object obj) {
-            if (obj == null) {
+            if (!(obj instanceof Cell<?> cell)) {
                 return false;
             }
-            Cell<?> cell = (Cell<?>) obj;
             Cell<V> existing = delegate.get(key(cell));
             return existing != null && existing.equals(cell);
         }

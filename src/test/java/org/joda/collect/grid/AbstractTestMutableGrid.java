@@ -397,12 +397,13 @@ public abstract class AbstractTestMutableGrid extends AbstractTestGrid {
     }
 
     @SuppressWarnings("unlikely-arg-type")
-    @Test(expected = ClassCastException.class)
+    @Test
     public void test_cells_contains_nonCell() {
         Grid<String> test = create3x3();
+        assertFalse(test.cells().contains("NonCell"));
         test.put(0, 0, "Hello");
         test.put(0, 1, "World");
-        test.cells().contains("NonCell");
+        assertFalse(test.cells().contains("NonCell"));
     }
 
     @Test
@@ -612,12 +613,14 @@ public abstract class AbstractTestMutableGrid extends AbstractTestGrid {
     }
 
     @SuppressWarnings("unlikely-arg-type")
-    @Test(expected = ClassCastException.class)
+    @Test
     public void test_cells_remove_nonCell() {
         Grid<String> test = create3x3();
+        assertFalse(test.cells().remove("NonCell"));
         test.put(0, 0, "Hello");
         test.put(0, 1, "World");
-        test.cells().remove("NonCell");
+        assertFalse(test.cells().remove("NonCell"));
+        checkGrid(test, 0, 0, "Hello", 0, 1, "World");
     }
 
     @Test

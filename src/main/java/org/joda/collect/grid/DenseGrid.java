@@ -246,10 +246,9 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
 
         @Override
         public boolean contains(@Nullable Object obj) {
-            if (obj == null) {
+            if (!(obj instanceof Cell<?> cell)) {
                 return false;
             }
-            Cell<?> cell = (Cell<?>) obj;
             Object value = cell.getValue();
             //noinspection ConstantValue - defensive
             return value != null && value.equals(grid.get(cell.getRow(), cell.getColumn()));
@@ -305,10 +304,9 @@ public final class DenseGrid<V> extends AbstractGrid<V> implements Serializable 
 
         @Override
         public boolean remove(@Nullable Object obj) {
-            if (obj == null) {
+            if (!(obj instanceof Cell<?> cell)) {
                 return false;
             }
-            Cell<?> cell = (Cell<?>) obj;
             Cell<V> existing = grid.cell(cell.getRow(), cell.getColumn());
             return existing != null && existing.equals(cell) &&
                     grid.remove(cell.getRow(), cell.getColumn());

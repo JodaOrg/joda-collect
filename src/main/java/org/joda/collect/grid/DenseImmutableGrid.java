@@ -206,10 +206,9 @@ final class DenseImmutableGrid<V> extends ImmutableGrid<V> implements Serializab
 
         @Override
         public boolean contains(@Nullable Object obj) {
-            if (obj == null) {
+            if (!(obj instanceof Cell<?> cell)) {
                 return false;
             }
-            Cell<?> cell = (Cell<?>) obj;
             Object value = cell.getValue();
             //noinspection ConstantValue - defensive
             return value != null && value.equals(grid.get(cell.getRow(), cell.getColumn()));

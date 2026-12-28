@@ -35,6 +35,12 @@ public abstract class AbstractTestImmutableGrid extends AbstractTestGrid {
         assertFalse(createNonEmpty().cells().contains(null));
     }
 
+    @SuppressWarnings("unlikely-arg-type")
+    @Test
+    public void test_cells_contains_nonCell() {
+        assertFalse(createNonEmpty().cells().contains("NonCell"));
+    }
+
     @Test
     public void test_cells_remove_null() {
         assertThrows(UnsupportedOperationException.class, () -> createNonEmpty().cells().remove(null));

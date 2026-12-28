@@ -20,6 +20,9 @@ import java.util.List;
 
 /**
  * Immutable implementation of the {@code Grid} data structure.
+ * <p>
+ * Immutability applies to the grid structure, not to its values, which are stored by reference.
+ * The values must retain stable equality and hash codes as specified by {@link Grid}.
  *
  * @param <V> the type of the value
  * @author Stephen Colebourne
@@ -121,13 +124,15 @@ public abstract class ImmutableGrid<V> extends AbstractGrid<V> {
      * Obtains an immutable grid by copying a set of cells, deriving the row and column count.
      * <p>
      * The row and column counts are calculated as one more than the maximum row and column specified.
+     * An index of {@link Integer#MAX_VALUE} is rejected because the corresponding count
+     * cannot be represented as an {@code int}.
      * Cells may be supplied in any order, but must have distinct coordinates.
      *
      * @param <R> the type of the value
      * @param cells  the cells to copy, not null
      * @return the immutable grid, not null
      * @throws IndexOutOfBoundsException if either index is less than zero
-     * @throws IllegalArgumentException if two cells have the same coordinates
+     * @throws IllegalArgumentException if two cells have the same coordinates or either index is {@code Integer.MAX_VALUE}
      */
     public static <R> ImmutableGrid<R> copyOfDeriveCounts(Iterable<? extends Cell<R>> cells) {
         //noinspection ConstantValue - validation
@@ -145,6 +150,12 @@ public abstract class ImmutableGrid<V> extends AbstractGrid<V> {
         }
         if (copies.isEmpty()) {
             return new EmptyGrid<>();
+        }
+        if (rowCount == Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("Row count cannot be derived from row index: " + rowCount);
+        }
+        if (columnCount == Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("Column count cannot be derived from column index: " + columnCount);
         }
         return new SparseImmutableGrid<>(rowCount + 1, columnCount + 1, copies);
     }
