@@ -34,7 +34,6 @@
           function gtag(){dataLayer.push(arguments);}
           gtag('js', new Date());
           gtag('config', 'G-W90LPYPGBF');
-          gtag('event', 'page_view', { 'anonymize_ip': true });
         </script>]]>
     </head>
 
