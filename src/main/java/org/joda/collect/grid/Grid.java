@@ -26,6 +26,10 @@ import org.jspecify.annotations.Nullable;
  * A grid has a fixed number of rows and columns, but not all cells must be occupied.
  * Dense and sparse implementations are provided that handle high and low numbers of cells
  * relative to the potential capacity.
+ * <p>
+ * Values are stored by reference, not copied. Their equality and hash codes must remain stable
+ * while they are stored in a grid. Otherwise, grid and cell-set equality, hash codes and
+ * cell-set membership checks may behave inconsistently between implementations.
  *
  * @param <V> the type of the value
  * @author Stephen Colebourne
@@ -216,10 +220,15 @@ public interface Grid<V> {
      * Adding a cell at an occupied coordinate replaces the existing cell.
      * The set does not contain null, and removing null from a mutable set has no effect.
      * Removing null from an immutable set throws {@code UnsupportedOperationException}.
+     * Membership checks for objects that are not cells return false.
+     * Removing such an object from a mutable set has no effect and returns false.
      * The cells are returned in order, looping around rows, then columns.
      * <p>
      * The grids in this library return immutable cells from the set iterator, which may be stored.
      * They also allow the value of an existing cell to be replaced during iteration.
+     * Adding a cell at an unoccupied coordinate, or removing a cell other than through
+     * the iterator's {@code remove()} method, is a structural modification, after which
+     * the iterator's behavior is unspecified.
      * Other implementations may return a mutable {@code Cell} that is only valid until the next iteration.
      *
      * @return the set of all cells, not null
@@ -231,6 +240,7 @@ public interface Grid<V> {
      * <p>
      * The returned data structure is an ordered collection.
      * The values are returned in order, looping around rows, then columns.
+     * The collection is a snapshot, not a live view, but the values themselves are not copied.
      *
      * @return the collection of all values, not null
      */

@@ -405,4 +405,21 @@ public class TestImmutableGrid extends AbstractTestGrid {
         ImmutableGrid.copyOfDeriveCounts(set);
     }
 
+    @Test
+    public void test_copyOfDeriveCounts_maximumIndices() {
+        IllegalArgumentException rowException = assertThrows(IllegalArgumentException.class,
+                () -> ImmutableGrid.copyOfDeriveCounts(List.of(ImmutableCell.of(Integer.MAX_VALUE, 0, "value"))));
+        assertEquals("Row count cannot be derived from row index: 2147483647", rowException.getMessage());
+        IllegalArgumentException columnException = assertThrows(IllegalArgumentException.class,
+                () -> ImmutableGrid.copyOfDeriveCounts(List.of(ImmutableCell.of(0, Integer.MAX_VALUE, "value"))));
+        assertEquals("Column count cannot be derived from column index: 2147483647", columnException.getMessage());
+
+        ImmutableGrid<String> grid = ImmutableGrid.copyOfDeriveCounts(
+                List.of(ImmutableCell.of(Integer.MAX_VALUE - 1, Integer.MAX_VALUE - 1, "value")));
+        assertEquals(Integer.MAX_VALUE, grid.rowCount());
+        assertEquals(Integer.MAX_VALUE, grid.columnCount());
+        assertEquals("value", grid.get(Integer.MAX_VALUE - 1, Integer.MAX_VALUE - 1));
+        assertFalse(grid.isFull());
+    }
+
 }
