@@ -23,11 +23,12 @@ Various documentation is available:
 
 * The [home page](https://www.joda.org/joda-collect/)
 * The [Javadoc](https://www.joda.org/joda-collect/apidocs/index.html)
-* The change notes for the [releases](https://www.joda.org/joda-collect/changes-report.html)
+* The change notes for the [releases](https://www.joda.org/joda-collect/changes.html)
 
 
 ### Releases
 The 2.x branch is compatible with Java SE 21 or later.
+Building from source requires Maven 3.9.0 or later.
 
 The 1.x branch is compatible with Java SE 8 or later.
 

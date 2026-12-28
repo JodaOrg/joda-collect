@@ -13,6 +13,9 @@
         Add JSpecify null annotations.
       </action>
       <action dev="jodastephen" type="update">
+        Update website skin and dependencies.
+      </action>
+      <action dev="jodastephen" type="update">
         Remove Tidelift commercial support and update security policy.
       </action>
       <action dev="jodastephen" type="fix">
