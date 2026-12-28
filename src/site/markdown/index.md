@@ -1,4 +1,6 @@
-## <i></i> About
+# Home
+
+## About
 
 **Joda-Collect** provides collections that are not present in the JDK or
 [Google Guava](https://github.com/google/guava).
@@ -9,7 +11,7 @@ This project provides a home for those collections.
 Joda-Collect is licensed under the business-friendly [Apache 2.0 licence](licenses.html).
 
 
-## <i></i> Features
+## Features
 
 Included collection types:
 
@@ -18,7 +20,7 @@ This is similar to Guava's `Table`, but uses `int` for the row and column, allow
 Mutable and immutable implementations are provided in sparse and dense variations.
 
 
-## <i></i> Documentation
+## Documentation
 
 Various documentation is available:
 
@@ -27,9 +29,7 @@ Various documentation is available:
 * The [GitHub](https://github.com/JodaOrg/joda-collect) source repository
 
 
----
-
-## <i></i> Releases
+## Releases
 
 The 2.x branch (v2.0.0) is compatible with Java SE 21 or later.
 
@@ -52,9 +52,7 @@ Available in [Maven Central](https://search.maven.org/search?q=g:org.joda%20AND%
 
 Java module name: `org.joda.collect`.
 
----
-
-### Support
+## Support
 
 Please use [Stack Overflow](https://stackoverflow.com/search?q=joda-collect) for general usage questions.
 GitHub [issues](https://github.com/JodaOrg/joda-collect/issues) and [pull requests](https://github.com/JodaOrg/joda-collect/pulls)

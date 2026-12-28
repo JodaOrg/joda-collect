@@ -1,51 +1,193 @@
-/* Fix broken definition that causes hyperlinks to break */
-h1[id]:before,
-h2[id]:before,
-h3[id]:before,
-h4[id]:before,
-h5[id]:before,
-h6[id]:before,
-a[name]:before {
- height:0px;
- margin:0px;
-}
-/* Blacker text */
+@import url("https://cdnjs.cloudflare.com/ajax/libs/bootswatch/2.3.2/cosmo/bootstrap.min.css");
+@import url("https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/2.3.1/css/bootstrap-responsive.min.css");
+@import url("https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.2.0/css/font-awesome.min.css");
+
+/* Page */
 body {
+ padding-top: 80px;
+ padding-bottom: 20px;
  color: #222;
+}
+@media (max-width: 767px) {
+ body,
+ body.topBarEnabled {
+  padding-top: 0;
+ }
+}
+body > hr,
+.container-top > header {
+ display: none;
+}
+#bodyColumn {
+ padding-top: 27px;
+}
+/* In-page links must not hide under the fixed navbar */
+a[id],
+h1[id],
+h2[id],
+h3[id],
+h4[id],
+h5[id],
+h6[id] {
+ scroll-margin-top: 90px;
+}
+
+/* Navbar */
+#topbar .navbar-inner {
+ padding-left: 0;
+ padding-right: 0;
+}
+#topbar .nav-collapse > ul.nav {
+ float: right;
+ margin-right: 0;
+}
+.dropdown-menu > li > a {
+ color: #666;
+}
+
+/* Content */
+#bodyColumn h1 {
+ font-size: 26px;
+ line-height: 40px;
+}
+/* Report file and package names were h4 in the reflow skin, shown as plain text */
+#bodyColumn h3 {
+ font-size: 14px;
+ line-height: 20px;
+ margin: 10px 0;
+}
+/* Fluido indents paragraphs, tables and code blocks by 7px */
+section > p,
+section > dl,
+section > table.table,
+section > pre {
+ margin-left: 0;
+ margin-right: 0;
+}
+#bodyColumn p b,
+#bodyColumn p strong {
+ font-weight: bold;
+ color: #722;
 }
 code, pre {
  color: #444;
 }
-.main-body p b {
- font-weight: bold;
- color: #722;
+pre.prettyprint {
+ padding: 9.5px;
+ border: 1px solid rgba(0, 0, 0, 0.15);
 }
-.dropdown-menu>li>a {
- color: #666;
+pre.prettyprint span {
+ color: inherit;
 }
-/* Sidebar had too much padding at the top */
-.well {
- padding-top: 6px;
- padding-bottom: 36px;
+[class^="icon-"],
+[class*=" icon-"] {
+ background-image: url("../img/glyphicons-halflings.png");
 }
-/* Font Awesome icons by CSS as markdown class is stripped */
-h2 i {
+/* Report icons: show glyphicons in place of the plugin GIFs, as the reflow skin did */
+img[src$="icon_info_sml.gif"],
+img[src$="icon_warning_sml.gif"],
+img[src$="icon_error_sml.gif"],
+img[src$="add.gif"],
+img[src$="update.gif"],
+img[src$="fix.gif"] {
+ box-sizing: content-box;
+ width: 0;
+ height: 14px;
+ padding-left: 14px;
+ overflow: hidden;
+ vertical-align: -2px;
+ background: url("../img/glyphicons-halflings.png") no-repeat;
+}
+img[src$="icon_info_sml.gif"] {
+ background-position: -120px -96px;
+}
+img[src$="icon_warning_sml.gif"] {
+ background-position: -144px -120px;
+}
+img[src$="icon_error_sml.gif"] {
+ background-position: 0 -120px;
+}
+img[src$="add.gif"] {
+ background-position: -408px -96px;
+}
+img[src$="update.gif"] {
+ background-position: -240px -24px;
+}
+img[src$="fix.gif"] {
+ background-position: -360px -144px;
+}
+
+/* Home page: three columns, then Releases over two columns beside the Support box */
+a#Home,
+a#Home + h1 {
+ display: none;
+}
+@media (min-width: 768px) {
+ #bodyColumn > section:has(> a#Home) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 30px;
+  align-items: start;
+ }
+ #bodyColumn > section:has(> a#Home) > section:nth-of-type(4) {
+  grid-column: span 2;
+ }
+}
+#bodyColumn > section:has(> a#Home) > section:last-child {
+ margin-bottom: 20px;
+ padding: 6px 19px 36px;
+ background-color: #eee;
+}
+#bodyColumn > section:has(> a#Home) > section:last-child > h2 {
+ font-size: 24.5px;
+}
+#bodyColumn > section:has(> a#Home) > section:last-child > p {
+ margin-left: 0;
+}
+/* Font Awesome icons by CSS as headings carry no markup */
+#bodyColumn h2:before {
  display: inline-block;
+ margin-right: 0.3em;
  font: normal normal normal 14px/1 FontAwesome;
  font-size: inherit;
  text-rendering: auto;
  -webkit-font-smoothing: antialiased;
  -moz-osx-font-smoothing: grayscale;
 }
-h2#About i:before {
+a#About + h2:before {
  content: "\f015";
 }
-h2#Features i:before {
+a#Features + h2:before {
  content: "\f0d0";
 }
-h2#Documentation i:before {
+a#Documentation + h2:before {
  content: "\f02d";
 }
-h2#Releases i:before {
+a#Releases + h2:before {
  content: "\f02c";
+}
+
+/* Footer */
+body > footer {
+ margin-top: 59px;
+ margin-bottom: 0;
+ padding: 50px 0;
+ font-size: 90%;
+ background-color: #eee;
+ border: 1px solid #dcdcdc;
+ border-right: 0;
+ border-left: 0;
+}
+body > footer p {
+ margin-bottom: 0;
+}
+body > footer.subfooter {
+ margin-top: 0;
+ padding: 30px 0;
+ font-size: inherit;
+ background: none;
+ border: 0;
+}
+body > footer #poweredBy {
+ display: none;
 }

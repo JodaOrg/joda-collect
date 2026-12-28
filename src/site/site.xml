@@ -1,75 +1,90 @@
-<?xml version="1.0" encoding="ISO-8859-1"?>
-<project name="Joda-Collect">
-  <publishDate position="bottom" format="yyyy-MM-dd"/>
-  <version position="bottom"/>
-  <googleAnalyticsAccountId>G-W90LPYPGBF</googleAnalyticsAccountId>
+<?xml version="1.0" encoding="UTF-8"?>
+<site xmlns="http://maven.apache.org/SITE/2.0.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://maven.apache.org/SITE/2.0.0 https://maven.apache.org/xsd/site-2.0.0.xsd"
+      name="Joda-Collect">
+  <publishDate position="none"/>
+  <version position="none"/>
 
   <skin>
-    <groupId>io.github.olamy.maven.skins</groupId>
-    <artifactId>reflow-maven-skin</artifactId>
-    <version>2.0.0</version>
+    <groupId>org.apache.maven.skins</groupId>
+    <artifactId>maven-fluido-skin</artifactId>
+    <version>2.1.0</version>
   </skin>
 
   <custom>
-    <reflowSkin>
-      <googleAnalytics>
-        <useGtag>true</useGtag>
-        <anonymizeIp>true</anonymizeIp>
-        <forceSSL>true</forceSSL>
-      </googleAnalytics>
-      <smoothScroll>false</smoothScroll>
-      <highlightJs>false</highlightJs>
-      <highlightJsTheme>github</highlightJsTheme>
-      <imgLightbox>false</imgLightbox>
-      <theme>bootswatch-cosmo</theme>
-      <brand>
+    <fluidoSkin>
+      <topBarEnabled>true</topBarEnabled>
+      <sideBarEnabled>false</sideBarEnabled>
+      <skipGenerationDate>true</skipGenerationDate>
+      <navBarStyle>navbar-default</navBarStyle>
+      <topBarIcon>
         <name>Joda-Collect</name>
         <href>index.html</href>
-      </brand>
-      <topNav>Documentation|Releases|Development|Joda</topNav>
-      <bottomNav>
-        <column>Documentation</column>
-        <column>Releases</column>
-        <column>Development</column>
-        <column>Reports</column>
-      </bottomNav>
-      <bottomDescription><![CDATA[
-        Additional collection classes not found in the JDK or Guava
-      ]]></bottomDescription>
-      <toc>false</toc>
-      <breadcrumbs>false</breadcrumbs>
-      <markPageHeader>false</markPageHeader>
-      <protocolRelativeURLs>true</protocolRelativeURLs>
-      <pages>
-        <index>
-          <sections>
-            <columns>3</columns>
-            <body />
-            <sidebar />
-          </sections>
-          <shortTitle>Home</shortTitle>
-          <highlightJs>false</highlightJs>
-        </index>
-        <source-repository>
-          <highlightJs>false</highlightJs>
-        </source-repository>
-        <issue-tracking>
-          <highlightJs>false</highlightJs>
-        </issue-tracking>
-        <license>
-          <highlightJs>false</highlightJs>
-        </license>
-      </pages>
-    </reflowSkin>
+      </topBarIcon>
+    </fluidoSkin>
   </custom>
 
   <body>
     <head>
       <![CDATA[
-        <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.2.0/css/font-awesome.min.css" rel="stylesheet"/>
-        <link rel="author" href="https://plus.google.com/113137868744510231215"/>]]>
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-W90LPYPGBF"></script>
+        <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-W90LPYPGBF');
+        </script>]]>
     </head>
 
+    <footer>
+      <![CDATA[
+        <div class="span2 bottom-nav">
+          <ul class="nav nav-list">
+            <li class="nav-header">Documentation</li>
+            <li><a href="index.html" title="Home">Home</a></li>
+            <li><a href="apidocs/index.html" title="Javadoc">Javadoc</a></li>
+            <li><a href="licenses.html" title="License">License</a></li>
+          </ul>
+        </div>
+        <div class="span2 bottom-nav">
+          <ul class="nav nav-list">
+            <li class="nav-header">Releases</li>
+            <li><a href="changes.html" title="Release notes">Release notes</a></li>
+            <li><a href="dependency-info.html" title="Dependency info">Dependency info</a></li>
+            <li><a href="download.html" title="Download">Download</a></li>
+          </ul>
+        </div>
+        <div class="span2 bottom-nav">
+          <ul class="nav nav-list">
+            <li class="nav-header">Development</li>
+            <li><a href="https://github.com/JodaOrg/joda-collect" title="GitHub" class="externalLink">GitHub</a></li>
+            <li><a href="https://github.com/JodaOrg/joda-collect/issues" title="Bugs/Issues" class="externalLink">Bugs/Issues</a></li>
+            <li><a href="surefire.html" title="Test results">Test results</a></li>
+          </ul>
+        </div>
+        <div class="span3 bottom-nav">
+          <ul class="nav nav-list">
+            <li class="nav-header">Reports</li>
+            <li><a href="project-info.html" title="Project Information">Project Information</a></li>
+            <li><a href="project-reports.html" title="Project Reports">Project Reports</a></li>
+          </ul>
+        </div>
+        <div class="span3 bottom-description">
+          <blockquote>Additional collection classes not found in the JDK or Guava</blockquote>
+        </div>
+      </div>
+    </div>
+  </footer>
+  <footer class="subfooter">
+    <div class="container">
+      <div class="row">
+        <div class="span12">
+          <p class="pull-right"><a href="#">Back to top</a></p>
+          <p class="copyright">Copyright &copy;2014-$date.year <a href="https://www.joda.org">Joda.org</a>. All Rights Reserved.</p>
+          <p class="version-date"><span class="projectVersion">Version: $project.version. </span><span class="publishDate">Last Published: $date. </span></p>
+        </div>]]>
+    </footer>
     <menu name="Documentation">
       <item name="Home" href="index.html"/>
       <item name="Javadoc" href="apidocs/index.html"/>
@@ -77,7 +92,7 @@
     </menu>
 
     <menu name="Releases">
-      <item name="Release notes" href="changes-report.html"/>
+      <item name="Release notes" href="changes.html"/>
       <item name="Dependency info" href="dependency-info.html"/>
       <item name="Download" href="download.html"/>
     </menu>
@@ -95,7 +110,5 @@
       <item name="Money" href="https://www.joda.org/joda-money/"/>
       <item name="Time" href="https://www.joda.org/joda-time/"/>
     </menu>
-
-    <menu name="Reports" ref="reports"/>
   </body>
-</project>
+</site>
