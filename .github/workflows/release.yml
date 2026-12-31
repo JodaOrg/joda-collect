@@ -31,7 +31,8 @@ jobs:
         git config --global credential.https://github.com.helper \
           '!f() { echo "username=x-access-token"; echo "password=$PUSH_TOKEN"; }; f'
         # only steps that define MAVEN_GPG_KEY and MAVEN_GPG_PASSPHRASE can commit with verified signatures
-        # key (from committer email) imported into a temp keyring, passphrase is never written to disk
+        # key (selected by email, as the committer name does not match the key's user ID) imported
+        # into a temp keyring, passphrase is never written to disk
         cat > "$RUNNER_TEMP/gpg-sign.sh" <<'SCRIPT'
         #!/bin/sh
         export GNUPGHOME=$(mktemp -d)
@@ -44,6 +45,7 @@ jobs:
         chmod 700 "$RUNNER_TEMP/gpg-sign.sh"
         git config --global gpg.program "$RUNNER_TEMP/gpg-sign.sh"
         git config --global commit.gpgsign true
+        git config --global user.signingkey "scolebourne@joda.org"
 
     - name: Set up JDK
       uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
