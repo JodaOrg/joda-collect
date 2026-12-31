@@ -54,7 +54,7 @@ To report a security vulnerability, please email "security" at "joda.org".
 
 * Update version (index.md, changes.xml)
 * Commit and push
-* `git push origin HEAD:refs/tags/release`
+* Start the Release workflow on the branch to release (`main` or `v1.x`), for example `gh workflow run release.yml --ref main`
 * Code and Website will be built and released by GitHub Actions
 
 Release from local:
