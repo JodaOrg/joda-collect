@@ -1,9 +1,8 @@
+# Website workflow, intended to be run on main
+
 name: Website
 
 on:
-  push:
-    tags:
-      - 'website*'
   workflow_dispatch:
 
 permissions:
@@ -71,11 +70,3 @@ jobs:
         git commit --message "Update joda-collect from CI: $GITHUB_RUN_ID"
   
         git push origin main
-
-    - name: Delete website tag
-      if: always() && startsWith(github.ref, 'refs/tags/')
-      env:
-        GH_TOKEN: ${{ secrets.GH_WRITE_TOKEN }}
-      run: |
-        gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$GITHUB_REF_NAME" \
-          || echo "::warning::failed to delete tag $GITHUB_REF_NAME"
